@@ -20,6 +20,38 @@ async function outputIncludes(s){
  try{await browser.waitUntil(async()=> (await terminalText()).includes(s),{timeout:20000,timeoutMsg:'Missing terminal output: '+s});}
  catch(e){throw Error(String(e)+'\nActual terminal:\n'+(await terminalText()).slice(-4000));}
 }
+// Require actual screenshot pixels as well as terminal buffer contents.
+async function visibleTerminal(marker){
+ await outputIncludes(marker);
+ const stats=await browser.execute(()=>{
+  const body=document.querySelector('.helli-ide-body');
+  const tabs=document.querySelector('.helli-ide-tabs .is-active');
+  const rows=document.querySelector('.helli-ide-session:not([hidden]) .xterm-rows');
+  const r=body.getBoundingClientRect(), t=tabs?.getBoundingClientRect();
+  return {x:r.left,y:r.top,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight,bg:getComputedStyle(body).backgroundColor,tabWidth:t?.width??0,rows:rows?.textContent??''};
+ });
+ expect(stats.w).toBeGreaterThan(100);expect(stats.h).toBeGreaterThan(50);expect(stats.tabWidth).toBeGreaterThan(10);
+ expect(stats.bg).toBe('rgb(23, 25, 31)');
+ expect(stats.rows.replace(/\s/g,'')).toContain(marker.replace(/\s/g,''));
+ // PNG from the real WebDriver screenshot, not DOM or buffer. Sample central area:
+ // dark terminal background and enough light glyph pixels to rule out a blank panel.
+ await browser.waitUntil(async()=>{
+  const png=await browser.takeScreenshot();
+  const pixels=await browser.execute(async (encoded,r)=>{
+   const img=new Image();img.src='data:image/png;base64,'+encoded;await img.decode();
+   const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
+   const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+   const sx=img.width/r.vw,sy=img.height/r.vh;
+   const x=Math.max(0,Math.ceil((r.x+10)*sx)),y=Math.max(0,Math.ceil((r.y+5)*sy));
+   const w=Math.min(img.width-x,Math.floor((r.w-20)*sx)),h=Math.min(img.height-y,Math.floor((r.h-10)*sy));
+   if(w<=0||h<=0)return {dark:0,light:0};
+   const data=ctx.getImageData(x,y,w,h).data;let dark=0,light=0;
+   for(let i=0;i<data.length;i+=4){const [a,b,c]=[data[i],data[i+1],data[i+2]];if(a<55&&b<60&&c<70)dark++;if(a>150&&b>150&&c>150)light++;}
+   return {dark:dark/(w*h),light};
+  },png,stats);
+  return pixels.dark>.45&&pixels.light>30;
+ },{timeout:8000,timeoutMsg:'Screenshot has no visible dark terminal and light output pixels'});
+}
 async function clickRun(){
  const btn=$('.workspace-leaf.mod-active .helli-ide-editor-bar button');
  await btn.waitForDisplayed();
@@ -27,7 +59,7 @@ async function clickRun(){
  await expect($('.helli-ide-panel')).toBeDisplayed();
 }
 async function clickBar(label){
- const btn=$('.helli-ide-bar button='+label);
+ const btn=$('.helli-ide-bar button[data-action="'+label.toLowerCase().replaceAll(' ','-').replace('+','new')+'"]');
  await btn.waitForDisplayed();await btn.click();
 }
 async function typeTerminal(value){
@@ -61,12 +93,12 @@ describe('Obsidian IDE desktop',()=>{
   await clickRun();
   await outputIncludes('YOUR_NAME:');
   await typeTerminal('STUDENT');
-  await outputIncludes('HELLO_STUDENT');
+  await visibleTerminal('HELLO_STUDENT');
   await outputIncludes('[Process exited: 0]');
  });
  it('places the panel below the editor and retains output when switching notes',async()=>{
   await openFile('hello.js');await clickRun();
-  await outputIncludes('JS_DEVLAB_OK');
+  await visibleTerminal('JS_DEVLAB_OK');
   await outputIncludes('[Process exited: 0]');
   const g=await geometry();
   expect(g.height).toBeGreaterThan(100);
@@ -75,26 +107,27 @@ describe('Obsidian IDE desktop',()=>{
   expect(g.bottomGap).toBeLessThanOrEqual(3);
   await openFile('Welcome.md');
   await expect($('.helli-ide-panel')).toBeDisplayed();
-  await outputIncludes('JS_DEVLAB_OK');
+  await visibleTerminal('JS_DEVLAB_OK');
   await browser.executeObsidianCommand('obsidian-ide:toggle-terminal');
   await expect($('.helli-ide-panel')).not.toBeDisplayed();
   await browser.executeObsidianCommand('obsidian-ide:toggle-terminal');
   await expect($('.helli-ide-panel')).toBeDisplayed();
-  await outputIncludes('JS_DEVLAB_OK');
+  await visibleTerminal('JS_DEVLAB_OK');
  });
  it('runs JavaScript independently using the bundled Node runtime',async()=>{
   await openFile('hello.js');await clickRun();
-  await outputIncludes('JS_DEVLAB_OK');
+  await visibleTerminal('JS_DEVLAB_OK');
   await outputIncludes('[Process exited: 0]');
  });
  it('resizes the panel with an actual pointer drag',async()=>{
-  await openFile('hello.js');await clickRun();await outputIncludes('JS_DEVLAB_OK');
+  await openFile('hello.js');await clickRun();await visibleTerminal('JS_DEVLAB_OK');
   const initial=await geometry();
   const grip=await browser.execute(()=>{
    const r=document.querySelector('.helli-ide-grip').getBoundingClientRect();
-   return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};
+   const x=Math.round(r.left+r.width/2),y=Math.round(r.top+r.height/2);return {x,y,hit:document.elementFromPoint(x,y)?.className};
   });
-  await browser.action('pointer').move({x:grip.x,y:grip.y}).down({button:0}).move({x:grip.x,y:grip.y-75,duration:300}).up({button:0}).perform();
+  expect(grip.hit).toContain('helli-ide-grip');
+  await browser.action('pointer',{parameters:{pointerType:'mouse'}}).move({x:grip.x,y:grip.y,origin:'viewport'}).down({button:0}).move({x:grip.x,y:grip.y-75,duration:300,origin:'viewport'}).up({button:0}).perform();
   await browser.waitUntil(async()=>Math.abs((await geometry()).height-initial.height)>40,{timeout:5000,timeoutMsg:'Pointer drag did not resize panel'});
   const g=await geometry();expect(g.overlap).toBeLessThanOrEqual(3);expect(g.bottomGap).toBeLessThanOrEqual(3);
  });
@@ -106,8 +139,29 @@ describe('Obsidian IDE desktop',()=>{
   // Distinct printed token: the echoed command cannot satisfy the assertion.
   if(process.platform==='win32')await typeTerminal("Write-Output ('HELLI_'+'SHELL_OK')");
   else await typeTerminal("printf 'HELLI_%s\\n' SHELL_OK");
-  await outputIncludes('HELLI_SHELL_OK');
+  await visibleTerminal('HELLI_SHELL_OK');
   await clickBar('Close tab');
   await expect($('.helli-ide-panel')).not.toBeDisplayed();
  });
+ it('disables and re-enables the installed plugin without leaving workspace layout changes',async()=>{
+  await openFile('hello.js');await clickRun();await visibleTerminal('JS_DEVLAB_OK');
+  await openFile('Welcome.md');
+  await browser.executeObsidian(async ({app})=>{await app.plugins.disablePlugin('obsidian-ide');});
+  await browser.waitUntil(async()=>browser.execute(()=>!document.querySelector('.helli-ide-panel')&&!document.querySelector('.helli-ide-root')&&!document.querySelector('[style*="--helli-ide-height"]')),{timeout:10000,timeoutMsg:'Plugin left layout changes after disable'});
+  await browser.executeObsidian(async ({app})=>{await app.plugins.enablePlugin('obsidian-ide');});
+  await browser.waitUntil(async()=>browser.executeObsidian(({app})=>!!app.plugins.plugins['obsidian-ide']),{timeout:10000});
+  await openFile('hello.js');await clickRun();await visibleTerminal('JS_DEVLAB_OK');
+ });
+ it('shows readable terminal output in both themes',async()=>{
+  const original=await browser.executeObsidian(({app})=>app.getConfig('theme'));
+  try{
+   for(const theme of ['moonstone','obsidian']){
+    await browser.executeObsidian(({app},t)=>{app.setConfig('theme',t);app.updateTheme();},theme);
+    await browser.waitUntil(async()=>browser.execute(t=>document.body.classList.contains(t==='obsidian'?'theme-dark':'theme-light'),theme),{timeout:5000});
+    await closeSessions();await openFile('hello.js');await clickRun();await visibleTerminal('JS_DEVLAB_OK');
+    await browser.saveScreenshot(process.env.DEVLAB_ROOT+'/.devlab-reports/theme-'+theme+'.png');
+   }
+  }finally{await browser.executeObsidian(({app},t)=>{app.setConfig('theme',t);app.updateTheme();},original);}
+ });
+
 });

@@ -6,3 +6,5 @@ Tests exercise opening files, clicking Run, interactive Python input/output, exi
 See Actions > Obsidian IDE E2E for screenshots, logs, JUnit, DOM and JSON. Treat test failures as defects to investigate, not as a successful release. Windows/macOS GUI tests and visual comparisons are future work.
 
 Windows desktop E2E and Linux run independently as a matrix. The tests use real WebDriver keyboard and pointer events, check terminal output, and capture screenshots on both passing and failing tests. Test sessions are cleared between scenarios so one failure does not cascade into subsequent tests. Shell tests use PowerShell on Windows and the default Unix shell on Linux.
+
+0.1.4 adds screenshot pixel checks (dark terminal background, light output pixels, visible active tab), hit-testing before pointer drag, disable/re-enable cleanup and light/dark theme checks. Pixel checks are smoke checks, not full visual regression baselines. Windows Server does not replace manual Windows 10/11 validation.
