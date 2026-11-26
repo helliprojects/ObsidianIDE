@@ -4,3 +4,8 @@ styles.css
 data.json
 *.log
 dist/
+
+.devlab-runtime/
+.devlab-harness/
+.devlab-reports/
+.obsidian-cache/

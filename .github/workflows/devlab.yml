@@ -1,0 +1,19 @@
+name: Obsidian IDE E2E
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'bridge/**', 'e2e/**', 'test-vault/**', 'scripts/**', 'package*.json', 'manifest.json', 'build.mjs', '.github/workflows/devlab.yml']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: devlab-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  e2e:
+    uses: helliprojects/obsidian-devlab/.github/workflows/e2e.yml@b913ad15a7cb213698cb10f9d215368ca01bded5
+    with:
+      harness_ref: b913ad15a7cb213698cb10f9d215368ca01bded5
+      plugin_path: dist/obsidian-ide
+      extras: '["bridge","runtime"]'
