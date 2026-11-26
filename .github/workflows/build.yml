@@ -37,6 +37,7 @@ jobs:
         with:
           node-version: '22'
       - uses: actions/setup-python@v5
+        id: python
         with:
           python-version: '3.11'
       - name: Install dependencies
@@ -48,14 +49,14 @@ jobs:
       - name: Native PTY tests
         run: npm run test:pty
         env:
-          IDE_TEST_PYTHON: python
+          IDE_TEST_PYTHON: ${{ steps.python.outputs.python-path }}
       - name: Package plugin and platform runtime
         run: npm run package
       - name: Smoke test packaged runtime and PTY
         run: npm run test:pty
         env:
           IDE_TEST_PACKAGED: '1'
-          IDE_TEST_PYTHON: python
+          IDE_TEST_PYTHON: ${{ steps.python.outputs.python-path }}
       - name: Archive and checksum
         run: python scripts/archive.py
       - name: Upload installable preview

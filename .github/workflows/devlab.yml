@@ -12,8 +12,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   e2e:
-    uses: helliprojects/obsidian-devlab/.github/workflows/e2e.yml@b913ad15a7cb213698cb10f9d215368ca01bded5
+    uses: helliprojects/obsidian-devlab/.github/workflows/e2e.yml@2644e982643ac7dce2eec39774987621f9206faa
     with:
-      harness_ref: b913ad15a7cb213698cb10f9d215368ca01bded5
+      harness_ref: 2644e982643ac7dce2eec39774987621f9206faa
       plugin_path: dist/obsidian-ide
       extras: '["bridge","runtime"]'
