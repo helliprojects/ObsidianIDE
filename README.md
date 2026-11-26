@@ -1,6 +1,6 @@
 # Obsidian IDE
 
-**Development prototype / 0.1.1** — a desktop Obsidian plugin for programming education. The goal is a VS Code-like workflow inside an ordinary vault: open a code file, edit it, click Run, and interact with the program in a persistent bottom terminal.
+**Development prototype / 0.1.2** — a desktop Obsidian plugin for programming education. The goal is a VS Code-like workflow inside an ordinary vault: open a code file, edit it, click Run, and interact with the program in a persistent bottom terminal.
 
 ## Architecture
 
@@ -43,7 +43,7 @@ Artifacts are private to repository collaborators, experimental, unsigned as a p
 
 ## Verification status
 
-The four dependency-free protocol tests pass in the preparation environment. npm DNS is unavailable there; CI is configured to install dependencies, type-check, build, run native PTY integration tests and package each platform. Consult Actions for actual results. Obsidian GUI checks remain manual. No root lockfile has yet been generated; the build records actual Node/node-pty versions.
+CI runs dependency-free protocol and Windows executable-resolution unit tests. The v0.1.1 follow-up build passed Linux and both macOS architectures; Windows failed its Python launch test. v0.1.2 resolves Windows executables before native PTY launch, bundles the ConPTY DLL beside the native module, and updates Actions to Node 24-based versions. Check the latest CI run for verification. npm DNS is unavailable there; CI is configured to install dependencies, type-check, build, run native PTY integration tests and package each platform. Consult Actions for actual results. Obsidian GUI checks remain manual. No root lockfile has yet been generated; the build records actual Node/node-pty versions.
 
 ## Security
 

@@ -41,3 +41,8 @@ test('Stop terminates a running process',{timeout:20000},async t=>{
  const r=await session(t,{command:node,args:['-e','console.log("WAITING");setInterval(()=>{},1000)'],cwd:process.cwd()},({output,send})=>{if(!sent&&output.includes('WAITING')){sent=true;send({type:'kill'});}});
  assert.equal(sent,true);assert.deepEqual(r.errors,[]);assert.ok(r.exit,'PTY did not confirm exit');assert.equal(r.code,0);
 });
+
+test('missing executable returns an actionable error on Windows',{skip:process.platform!=='win32',timeout:20000},async t=>{
+ const r=await session(t,{command:'obsidian-ide-nonexistent-executable',args:[],cwd:process.cwd()});
+ assert.equal(r.code,1);assert.match(r.errors.join(' '),/Executable not found: obsidian-ide-nonexistent-executable/);
+});

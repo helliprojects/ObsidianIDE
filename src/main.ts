@@ -42,7 +42,7 @@ class Session {
     child.on('close',(code,signal)=>{if(this.alive&&!this.disposed)this.term.writeln('\r\n[Bridge closed: '+(signal??code)+']');this.alive=false;});
   }
   stop(){if(this.alive)this.send({type:'kill'});}
-  dispose(){if(this.disposed)return;this.disposed=true;this.stop();const child=this.child;child?.stdin.end();if(child&&child.exitCode===null&&child.signalCode===null){const timer=setTimeout(()=>{if(child.exitCode===null&&child.signalCode===null)child.kill();},2500);timer.unref?.();child.once('close',()=>clearTimeout(timer));}this.term.dispose();this.host.remove();}
+  dispose(){if(this.disposed)return;this.disposed=true;this.stop();const child=this.child;child?.stdin.end();if(child&&child.exitCode===null&&child.signalCode===null){const timer=setTimeout(()=>{if(child.exitCode===null&&child.signalCode===null)child.kill();},7000);timer.unref?.();child.once('close',()=>clearTimeout(timer));}this.term.dispose();this.host.remove();}
 }
 
 class Panel {

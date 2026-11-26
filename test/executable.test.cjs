@@ -1,0 +1,15 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {resolveWindowsExecutable}=require('../bridge/executable.cjs');
+const cwd='C:\\Student Projects\\تمرین';
+const python='C:\\Program Files\\Python311\\python.exe';
+const shell='C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
+const env={Path:'C:\\missing;"C:\\Program Files\\Python311";C:\\Windows\\System32\\WindowsPowerShell\\v1.0'};
+const exists=(p)=>[python,shell].some(x=>x.toLowerCase()===p.toLowerCase());
+test('appends .exe to bare python, preserving spaces in PATH',()=>assert.equal(resolveWindowsExecutable('python',cwd,env,exists),python));
+test('searches the final PATH entry without a trailing semicolon',()=>assert.equal(resolveWindowsExecutable('powershell.exe',cwd,env,exists),shell));
+test('accepts an absolute executable path with spaces',()=>assert.equal(resolveWindowsExecutable(python,cwd,{},exists),python));
+test('accepts uppercase PATH variable',()=>assert.equal(resolveWindowsExecutable('python',cwd,{PATH:'C:\\Program Files\\Python311'},exists),python));
+test('does not search the student directory for bare commands',()=>assert.throws(()=>resolveWindowsExecutable('python',cwd,{Path:'.;;relative'},p=>p===cwd+'\\python.exe'),/Executable not found: python/));
+test('rejects shell scripts rather than interpolating arguments',()=>assert.throws(()=>resolveWindowsExecutable('python.cmd',cwd,env,exists),/Select a Windows/));
+test('reports a missing executable by name',()=>assert.throws(()=>resolveWindowsExecutable('absent',cwd,env,exists),/Executable not found: absent/));

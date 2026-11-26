@@ -1,12 +1,15 @@
 // External Node.js process. One PTY per bridge.
 const readline = require('node:readline');
 const { decodeLaunch } = require('./protocol.cjs');
-let terminal, closing = false, exitTimer;
+const { resolveExecutable } = require('./executable.cjs');
+let terminal, closing = false, stopping = false, exitTimer;
 const send = msg => { if (!closing) process.stdout.write(JSON.stringify(msg)+'\n'); };
 function terminate() {
+ if(closing||stopping)return;
  if(!terminal) return finish(0);
+ stopping=true;
  try {terminal.kill();} catch(e) {send({type:'error',data:String(e)});}
- if(!exitTimer&&!closing) {exitTimer=setTimeout(()=>finish(1),1500);exitTimer.unref();}
+ if(!exitTimer&&!closing) {exitTimer=setTimeout(()=>{send({type:'error',data:'PTY did not confirm termination'});finish(1);},5000);exitTimer.unref();}
 }
 function finish(code) {
  if(closing)return;closing=true;clearTimeout(exitTimer);
@@ -19,7 +22,10 @@ process.stdout.on('error',()=>{try{terminal?.kill();}catch{}process.exit(1);});
 try {
  const spec=decodeLaunch(process.argv[2]);
  const pty=require('node-pty');
- terminal=pty.spawn(spec.command,spec.args,{name:'xterm-256color',cols:spec.cols,rows:spec.rows,cwd:spec.cwd,env:{...process.env,TERM:'xterm-256color',PYTHONIOENCODING:'utf-8'}});
+ const command=resolveExecutable(spec.command,spec.cwd);
+ // Bundled ConPTY avoids the legacy AttachConsole process-list race.
+ const windowsOptions=process.platform==='win32'&&['x64','arm64'].includes(process.arch)?{useConpty:true,useConptyDll:true}:{};
+ terminal=pty.spawn(command,spec.args,{...windowsOptions,name:'xterm-256color',cols:spec.cols,rows:spec.rows,cwd:spec.cwd,env:{...process.env,TERM:'xterm-256color',PYTHONIOENCODING:'utf-8'}});
  terminal.onData(data=>send({type:'data',data}));
  terminal.onExit(({exitCode,signal})=>{send({type:'exit',code:exitCode,signal});finish(0);});
  const rl=readline.createInterface({input:process.stdin,crlfDelay:Infinity});

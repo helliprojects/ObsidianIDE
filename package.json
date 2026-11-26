@@ -1,11 +1,11 @@
 {
   "name": "obsidian-ide",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
     "dev": "node build.mjs --watch",
-    "test": "node --test test/protocol.test.cjs",
+    "test": "node --test test/protocol.test.cjs test/executable.test.cjs",
     "test:pty": "node --test test/pty.integration.cjs",
     "package": "node scripts/package.mjs",
     "postinstall": "node scripts/fix-pty.mjs",
@@ -19,7 +19,7 @@
     "@codemirror/view": "^6.28.0",
     "@codemirror/lang-python": "^6.1.6",
     "@codemirror/lang-javascript": "^6.2.2",
-    "node-pty": "^1.1.0",
+    "node-pty": "1.1.0",
     "@codemirror/commands": "^6.8.0"
   },
   "devDependencies": {
