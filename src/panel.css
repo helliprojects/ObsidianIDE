@@ -11,3 +11,9 @@
 .helli-ide-editor{display:flex;flex-direction:column;padding:0!important;overflow:hidden!important;}
 .helli-ide-editor-host{flex:1;min-height:0;overflow:hidden;}
 .helli-ide-editor-bar{justify-content:flex-end;border-bottom:1px solid var(--background-modifier-border);}
+
+.helli-ide-panel{direction:ltr;}
+.helli-ide-editor-host .cm-editor{height:100%;direction:ltr;}
+.helli-ide-editor-host .cm-gutters{background:var(--background-secondary);color:var(--text-muted);border-right:1px solid var(--background-modifier-border);}
+.helli-ide-editor-host .cm-content{color:var(--text-normal);}
+.helli-ide-tabs button{white-space:nowrap;}

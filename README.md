@@ -1,6 +1,6 @@
 # Obsidian IDE
 
-**Development prototype / 0.1.0** — a desktop Obsidian plugin for programming education. The goal is a VS Code-like workflow inside an ordinary vault: open a code file, edit it, click Run, and interact with the program in a persistent bottom terminal.
+**Development prototype / 0.1.1** — a desktop Obsidian plugin for programming education. The goal is a VS Code-like workflow inside an ordinary vault: open a code file, edit it, click Run, and interact with the program in a persistent bottom terminal.
 
 ## Architecture
 
@@ -9,7 +9,16 @@
 - xterm.js + FitAddon display real PTY sessions. An external Node.js process loads `node-pty`, avoiding a direct dependency on Electron's native ABI. Each shell or run session has its own bridge.
 - Run saves the active file and starts Python (unbuffered) or Node.js in its directory, with separate command arguments instead of constructing a shell command. A running Run session must be stopped or finished before launching another.
 
-## Developer setup (not a ready-to-install release)
+## Install a CI preview (after a successful build)
+
+1. Open [Actions](https://github.com/helliprojects/obsidianvscode/actions), select a successful **Build and package** run, then download the artifact for your platform (Windows x64, Linux x64, macOS Intel x64 or Apple Silicon arm64). Unzip the outer artifact, then the included platform ZIP.
+2. Copy the extracted `obsidian-ide` folder to your test vault's `.obsidian/plugins/` directory, preserving the `runtime` and `bridge` subdirectories. Do not mix packages from different platforms. On Linux/macOS, use an unzip utility preserving executable permissions. Restart Obsidian, enable community plugins, and enable Obsidian IDE.
+3. Python 3 must be installed separately. The preview bundles Node.js 22 and the native PTY backend, so no npm install or standalone Node is required for normal preview use. If Python is not found, set its executable path in plugin settings. No automatic downloads or code execution occur at startup.
+4. Copy the examples into the visible vault, open a code file, and press Run. Use Ctrl/Cmd+J to toggle the terminal and Close tab to end a session.
+
+Artifacts are private to repository collaborators, experimental, unsigned as a package, and not a public release. A successful automated build does not prove Obsidian GUI compatibility.
+
+## Developer setup
 
 1. Install desktop Obsidian (1.8+), Node.js 22 with npm, and Python 3. Native `node-pty` installation may require build tools (C++/Python/node-gyp). On Windows use a current Windows 10/11 system and PowerShell.
 2. Copy this entire project into a **test vault**, under `.obsidian/plugins/obsidian-ide/` (or its configured plugin directory). Run the following from that directory:
@@ -34,7 +43,7 @@
 
 ## Verification status
 
-Four dependency-free protocol tests passed, and the JavaScript bridge/build files passed syntax checks. Dependencies could not be installed in the preparation environment (npm DNS unavailable). No full TypeScript type check, bundle build, native PTY integration or Obsidian UI test has been completed. Package versions, platform compatibility, and the main workspace layout require validation. No release binaries or lockfile are included.
+The four dependency-free protocol tests pass in the preparation environment. npm DNS is unavailable there; CI is configured to install dependencies, type-check, build, run native PTY integration tests and package each platform. Consult Actions for actual results. Obsidian GUI checks remain manual. No root lockfile has yet been generated; the build records actual Node/node-pty versions.
 
 ## Security
 
@@ -42,8 +51,8 @@ This is a real local terminal, **not a sandbox**. Commands can access whatever t
 
 ## Next steps
 
-1. Validate the panel layout, runtime dependencies and actual interactive PTY on a Windows test vault; add CI builds and a lockfile.
-2. Package a native bridge for easy installation; implement reliable process-tree termination, tab close/restart, persistence of panel preferences and accessibility.
+1. Validate the panel layout, runtime dependencies and actual interactive PTY on a Windows test vault; review CI results and generate a checked-in lockfile.
+2. Validate packaged native bridge, process-tree termination, tab restart, persisted panel preferences and accessibility.
 3. Evaluate Monaco versus CodeMirror for VS Code-like language services, completions and diagnostics.
 4. Add interpreter discovery, virtual environments, configurable run tasks, and classroom isolation.
 

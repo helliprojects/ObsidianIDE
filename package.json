@@ -1,6 +1,29 @@
 {
-  "name": "obsidian-ide", "version": "0.1.0", "private": true,
-  "scripts": {"build": "tsc --noEmit && node build.mjs", "dev": "node build.mjs --watch", "test": "node --test"},
-  "dependencies": {"@xterm/xterm": "^5.5.0", "@xterm/addon-fit": "^0.10.0", "codemirror": "^6.0.1", "@codemirror/state": "^6.4.1", "@codemirror/view": "^6.28.0", "@codemirror/lang-python": "^6.1.6", "@codemirror/lang-javascript": "^6.2.2", "node-pty": "^1.1.0"},
-  "devDependencies": {"obsidian": "^1.8.7", "typescript": "^5.7.3", "@types/node": "^22.0.0", "esbuild": "^0.25.0"}
+  "name": "obsidian-ide",
+  "version": "0.1.1",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "dev": "node build.mjs --watch",
+    "test": "node --test test/protocol.test.cjs",
+    "test:pty": "node --test test/pty.integration.cjs",
+    "package": "node scripts/package.mjs"
+  },
+  "dependencies": {
+    "@xterm/xterm": "^5.5.0",
+    "@xterm/addon-fit": "^0.10.0",
+    "codemirror": "^6.0.1",
+    "@codemirror/state": "^6.4.1",
+    "@codemirror/view": "^6.28.0",
+    "@codemirror/lang-python": "^6.1.6",
+    "@codemirror/lang-javascript": "^6.2.2",
+    "node-pty": "^1.1.0",
+    "@codemirror/commands": "^6.8.0"
+  },
+  "devDependencies": {
+    "obsidian": "^1.8.7",
+    "typescript": "^5.7.3",
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.25.0"
+  }
 }

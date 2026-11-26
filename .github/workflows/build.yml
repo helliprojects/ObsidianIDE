@@ -1,0 +1,76 @@
+name: Build and package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            platform: win32-x64
+          - os: ubuntu-22.04
+            platform: linux-x64
+          - os: macos-15-intel
+            platform: darwin-x64
+          - os: macos-15
+            platform: darwin-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Protocol tests
+        run: npm test
+      - name: Type check and build
+        run: npm run build
+      - name: Native PTY tests
+        run: npm run test:pty
+        env:
+          IDE_TEST_PYTHON: python
+      - name: Package plugin and platform runtime
+        run: npm run package
+      - name: Smoke test packaged runtime and PTY
+        shell: bash
+        run: |
+          export IDE_TEST_BRIDGE="$PWD/dist/obsidian-ide/bridge/pty.cjs"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            export IDE_TEST_NODE="$PWD/dist/obsidian-ide/runtime/node.exe"
+          else
+            export IDE_TEST_NODE="$PWD/dist/obsidian-ide/runtime/node"
+          fi
+          export IDE_TEST_PYTHON=python
+          "$IDE_TEST_NODE" --version
+          npm run test:pty
+      - name: Archive and checksum
+        run: python scripts/archive.py
+      - name: Upload installable preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: obsidian-ide-${{ matrix.platform }}
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 14
