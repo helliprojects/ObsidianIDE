@@ -32,7 +32,11 @@ async function visibleTerminal(marker){
  });
  expect(stats.w).toBeGreaterThan(100);expect(stats.h).toBeGreaterThan(50);expect(stats.tabWidth).toBeGreaterThan(10);
  expect(stats.bg).toBe('rgb(23, 25, 31)');
- expect(stats.rows.replace(/\s/g,'')).toContain(marker.replace(/\s/g,''));
+ // xterm updates its buffer before its asynchronous DOM renderer paints.
+ await browser.waitUntil(async()=>browser.execute(m=>{
+  const rows=document.querySelector('.helli-ide-session:not([hidden]) .xterm-rows');
+  return (rows?.textContent??'').replace(/\s/g,'').includes(m.replace(/\s/g,''));
+ },marker),{timeout:8000,timeoutMsg:'Output reached the PTY buffer but did not render: '+marker});
  // PNG from the real WebDriver screenshot, not DOM or buffer. Sample central area:
  // dark terminal background and enough light glyph pixels to rule out a blank panel.
  await browser.waitUntil(async()=>{
@@ -153,15 +157,21 @@ describe('Obsidian IDE desktop',()=>{
   await openFile('hello.js');await clickRun();await visibleTerminal('JS_DEVLAB_OK');
  });
  it('shows readable terminal output in both themes',async()=>{
-  const original=await browser.executeObsidian(({app})=>app.getConfig('theme'));
+  const getTheme=()=>browser.execute(()=>document.body.classList.contains('theme-dark')?'dark':'light');
+  const original=await getTheme();
+  async function setTheme(theme){
+   if(await getTheme()===theme)return;
+   // Official Obsidian command since 1.10.3; avoid undocumented app.getConfig.
+   await browser.executeObsidianCommand('theme:toggle-light-dark');
+   await browser.waitUntil(async()=>await getTheme()===theme,{timeout:8000,timeoutMsg:'Theme did not switch to '+theme});
+  }
   try{
-   for(const theme of ['moonstone','obsidian']){
-    await browser.executeObsidian(({app},t)=>{app.setConfig('theme',t);app.updateTheme();},theme);
-    await browser.waitUntil(async()=>browser.execute(t=>document.body.classList.contains(t==='obsidian'?'theme-dark':'theme-light'),theme),{timeout:5000});
+   for(const theme of ['light','dark']){
+    await setTheme(theme);
     await closeSessions();await openFile('hello.js');await clickRun();await visibleTerminal('JS_DEVLAB_OK');
     await browser.saveScreenshot(process.env.DEVLAB_ROOT+'/.devlab-reports/theme-'+theme+'.png');
    }
-  }finally{await browser.executeObsidian(({app},t)=>{app.setConfig('theme',t);app.updateTheme();},original);}
+  }finally{await setTheme(original);}
  });
 
 });

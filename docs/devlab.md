@@ -8,3 +8,5 @@ See Actions > Obsidian IDE E2E for screenshots, logs, JUnit, DOM and JSON. Treat
 Windows desktop E2E and Linux run independently as a matrix. The tests use real WebDriver keyboard and pointer events, check terminal output, and capture screenshots on both passing and failing tests. Test sessions are cleared between scenarios so one failure does not cascade into subsequent tests. Shell tests use PowerShell on Windows and the default Unix shell on Linux.
 
 0.1.4 adds screenshot pixel checks (dark terminal background, light output pixels, visible active tab), hit-testing before pointer drag, disable/re-enable cleanup and light/dark theme checks. Pixel checks are smoke checks, not full visual regression baselines. Windows Server does not replace manual Windows 10/11 validation.
+
+0.1.5 waits for the actual xterm DOM renderer instead of immediately asserting after a buffer update. Removed the synthetic pre-PTY command banner to avoid ConPTY cursor collisions. Theme test uses Obsidian's real toggle-light-dark command (Obsidian 1.10.3+). Still require passing GUI tests and manual classroom-machine review.
