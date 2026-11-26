@@ -2,6 +2,7 @@ import { cp, mkdir, readFile, writeFile, chmod, access, rm } from 'node:fs/promi
 import { constants } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fixPtyPermissions } from './fix-pty.mjs';
 const root=process.cwd();
 const pkg=JSON.parse(await readFile('package.json','utf8'));
 const manifest=JSON.parse(await readFile('manifest.json','utf8'));
@@ -19,6 +20,7 @@ await writeFile(join(out,'bridge','package.json'),JSON.stringify({name:'obsidian
 const npmCli=process.env.npm_execpath;if(!npmCli)throw Error('Use npm run package');
 const child=spawnSync(process.execPath,[npmCli,'install','--omit=dev','--no-audit','--no-fund'],{cwd:join(out,'bridge'),stdio:'inherit',shell:false});
 if(child.error||child.status!==0)throw child.error||Error('Bridge npm install failed');
+await fixPtyPermissions(join(out,'bridge','node_modules','node-pty'));
 const runtime=join(out,'runtime',process.platform==='win32'?'node.exe':'node');
 await cp(process.execPath,runtime);if(process.platform!=='win32')await chmod(runtime,0o755);
 const dirs=[dirname(process.execPath),dirname(dirname(process.execPath))];

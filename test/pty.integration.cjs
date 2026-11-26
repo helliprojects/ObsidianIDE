@@ -5,8 +5,9 @@ const {createInterface}=require('node:readline');
 const {mkdtempSync,rmSync,writeFileSync}=require('node:fs');
 const {tmpdir}=require('node:os');
 const {join,resolve}=require('node:path');
-const bridge=process.env.IDE_TEST_BRIDGE||resolve(__dirname,'../bridge/pty.cjs');
-const node=process.env.IDE_TEST_NODE||process.execPath;
+const packaged=process.env.IDE_TEST_PACKAGED==='1';
+const bridge=process.env.IDE_TEST_BRIDGE||resolve(__dirname,packaged?'../dist/obsidian-ide/bridge/pty.cjs':'../bridge/pty.cjs');
+const node=process.env.IDE_TEST_NODE||(packaged?resolve(__dirname,'../dist/obsidian-ide/runtime',process.platform==='win32'?'node.exe':'node'):process.execPath);
 function session(t, spec, onMessage) {
  return new Promise((resolveResult,reject)=>{
   const child=spawn(node,[bridge,JSON.stringify({...spec,cols:80,rows:24})],{stdio:'pipe',windowsHide:true});

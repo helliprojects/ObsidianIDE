@@ -12,7 +12,7 @@
 ## Install a CI preview (after a successful build)
 
 1. Open [Actions](https://github.com/helliprojects/obsidianvscode/actions), select a successful **Build and package** run, then download the artifact for your platform (Windows x64, Linux x64, macOS Intel x64 or Apple Silicon arm64). Unzip the outer artifact, then the included platform ZIP.
-2. Copy the extracted `obsidian-ide` folder to your test vault's `.obsidian/plugins/` directory, preserving the `runtime` and `bridge` subdirectories. Do not mix packages from different platforms. On Linux/macOS, use an unzip utility preserving executable permissions. Restart Obsidian, enable community plugins, and enable Obsidian IDE.
+2. Copy the extracted `obsidian-ide` folder to your test vault's `.obsidian/plugins/` directory, preserving the `runtime` and `bridge` subdirectories. Do not mix packages from different platforms. On Linux/macOS, use an unzip utility preserving executable permissions. The build normalizes the executable permission of the macOS node-pty spawn-helper (upstream issue #850). Restart Obsidian, enable community plugins, and enable Obsidian IDE.
 3. Python 3 must be installed separately. The preview bundles Node.js 22 and the native PTY backend, so no npm install or standalone Node is required for normal preview use. If Python is not found, set its executable path in plugin settings. No automatic downloads or code execution occur at startup.
 4. Copy the examples into the visible vault, open a code file, and press Run. Use Ctrl/Cmd+J to toggle the terminal and Close tab to end a session.
 

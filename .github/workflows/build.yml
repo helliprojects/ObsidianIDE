@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -52,17 +52,10 @@ jobs:
       - name: Package plugin and platform runtime
         run: npm run package
       - name: Smoke test packaged runtime and PTY
-        shell: bash
-        run: |
-          export IDE_TEST_BRIDGE="$PWD/dist/obsidian-ide/bridge/pty.cjs"
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            export IDE_TEST_NODE="$PWD/dist/obsidian-ide/runtime/node.exe"
-          else
-            export IDE_TEST_NODE="$PWD/dist/obsidian-ide/runtime/node"
-          fi
-          export IDE_TEST_PYTHON=python
-          "$IDE_TEST_NODE" --version
-          npm run test:pty
+        run: npm run test:pty
+        env:
+          IDE_TEST_PACKAGED: '1'
+          IDE_TEST_PYTHON: python
       - name: Archive and checksum
         run: python scripts/archive.py
       - name: Upload installable preview
