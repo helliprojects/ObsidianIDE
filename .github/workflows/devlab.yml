@@ -12,8 +12,13 @@ concurrency:
   cancel-in-progress: true
 jobs:
   e2e:
-    uses: helliprojects/obsidian-devlab/.github/workflows/e2e.yml@2644e982643ac7dce2eec39774987621f9206faa
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-22.04, windows-2022]
+    uses: helliprojects/obsidian-devlab/.github/workflows/e2e.yml@d514890abe58e30053ed69dcc153ba31b4f73474
     with:
-      harness_ref: 2644e982643ac7dce2eec39774987621f9206faa
+      runner: ${{ matrix.runner }}
+      harness_ref: d514890abe58e30053ed69dcc153ba31b4f73474
       plugin_path: dist/obsidian-ide
       extras: '["bridge","runtime"]'

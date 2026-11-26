@@ -17,3 +17,8 @@
 .helli-ide-editor-host .cm-gutters{background:var(--background-secondary);color:var(--text-muted);border-right:1px solid var(--background-modifier-border);}
 .helli-ide-editor-host .cm-content{color:var(--text-normal);}
 .helli-ide-tabs button{white-space:nowrap;}
+
+/* Keep the PTY viewport bounded by the visible panel, including after tab switches. */
+.helli-ide-body{position:relative;min-width:0;}
+.hide-ide-session{position:relative;overflow:hidden;min-height:0;min-width:0;}
+.hide-ide-session .xterm{width:100%;height:100%;}

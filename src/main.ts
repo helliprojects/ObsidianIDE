@@ -23,6 +23,7 @@ class Session {
     this.host=parent.createDiv({cls:'hide-ide-session'});
     this.term=new Terminal({cursorBlink:true,scrollback:5000,fontSize:13,allowProposedApi:false,theme:{background:'#17191f',foreground:'#e5e7eb'}});
     this.term.loadAddon(this.fit);this.term.open(this.host);
+    this.host.addEventListener('pointerdown',()=>this.term.focus());
     this.term.onData(data=>this.send({type:'write',data}));
     this.term.onResize(({cols,rows})=>this.send({type:'resize',cols,rows}));
   }
@@ -62,10 +63,10 @@ class Panel {
     const candidate=(workspace.rootSplit as unknown as {containerEl?:HTMLElement}).containerEl;
     const root=candidate??workspace.containerEl.querySelector<HTMLElement>('.workspace-split.mod-root');if(!root){return;}if(this.root!==root){this.root?.classList.remove('helli-ide-root');this.root?.style.removeProperty('--helli-ide-height');this.root=root;}if(this.el.parentElement!==root)root.appendChild(this.el);this.updateHeight();}
   updateHeight(){if(this.root?.clientHeight)this.height=Math.max(110,Math.min(this.height,Math.max(110,this.root.clientHeight-100)));this.root?.classList.toggle('helli-ide-root',this.visible);this.root?.style.setProperty('--helli-ide-height',this.height+'px');this.el.style.height=this.height+'px';this.el.hidden=!this.visible;}
-  show(){this.visible=true;this.attach();requestAnimationFrame(()=>this.active?.resize());}
+  show(){this.visible=true;this.attach();requestAnimationFrame(()=>{this.active?.resize();requestAnimationFrame(()=>this.active?.resize());});}
   hide(){this.visible=false;this.updateHeight();}
   toggle(){if(this.visible)this.hide();else if(!this.sessions.size){try{this.shell();}catch(e){this.show();new Notice(String(e));}}else this.show();}
-  select(id:string){this.active=this.sessions.get(id);for(const [key,s] of this.sessions)s.host.hidden=key!==id;this.tabs.empty();for(const key of this.sessions.keys()){const b=this.tabs.createEl('button',{text:key});b.classList.toggle('is-active',key===id);b.onclick=()=>this.select(key);}this.show();this.active?.resize();this.active?.term.focus();}
+  select(id:string){this.active=this.sessions.get(id);for(const [key,s] of this.sessions)s.host.hidden=key!==id;this.tabs.empty();for(const key of this.sessions.keys()){const b=this.tabs.createEl('button',{text:key});b.classList.toggle('is-active',key===id);b.onclick=()=>this.select(key);}this.show();this.active?.resize();const selected=this.active;selected?.term.focus();requestAnimationFrame(()=>{if(this.active===selected&&this.visible){selected?.resize();selected?.term.focus();}});}
   launch(id:string,spec:Spec){const bridge=this.plugin.bridgePath();const old=this.sessions.get(id);if(old?.alive){this.select(id);new Notice('Stop the existing session first.');return;}old?.dispose();const s=new Session(this.body);this.sessions.set(id,s);this.select(id);s.term.writeln(('['+spec.command+' '+spec.args.join(' ')+']').replace(/[\x00-\x1f\x7f-\x9f]/g,'?')+'\r\n');try{s.start(this.plugin.nodeExecutable(),bridge,spec);}catch(e){s.alive=false;s.term.writeln('\r\n[Launch error] '+String(e));}}
   closeActive(){const id=[...this.sessions].find(([,s])=>s===this.active)?.[0];if(!id)return;this.active?.dispose();this.sessions.delete(id);this.active=undefined;const next=this.sessions.keys().next().value;if(next)this.select(next);else {this.tabs.empty();this.hide();}}
   shell(){let i=1;while(this.sessions.has('Shell '+i))i++;this.launch('Shell '+i,{command:this.plugin.config.shell,args:[],cwd:this.plugin.localPath('')});}
