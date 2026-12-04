@@ -1,0 +1,80 @@
+name: Publish v0.1.5 preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v0.1.5.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: release-v0.1.5
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TARGET: 8363b672c3c32f8bb5f9872d39dfbd3d0d1f1eac
+      BUILD_RUN: '45885128119'
+      E2E_RUN: '45885128515'
+      TAG: v0.1.5
+    steps:
+      - name: Verify tested commit and successful runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for run in "$BUILD_RUN" "$E2E_RUN"; do
+            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$TARGET" '.head_sha == $sha and .status == "completed" and .conclusion == "success"'
+          done
+      - name: Download exact tested artifacts
+        run: |
+          mkdir -p assets
+          for platform in win32-x64 linux-x64 darwin-x64 darwin-arm64; do
+            gh run download "$BUILD_RUN" -n "obsidian-ide-$platform" -D "assets/$platform"
+          done
+      - name: Verify checksums and manifest in each archive
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, zipfile
+          root = pathlib.Path("assets")
+          for platform in ("win32-x64", "linux-x64", "darwin-x64", "darwin-arm64"):
+              p = root / platform / f"obsidian-ide-0.1.5-{platform}.zip"
+              checksum = p.with_name(p.name + ".sha256")
+              assert hashlib.sha256(p.read_bytes()).hexdigest() == checksum.read_text().split()[0], p
+              with zipfile.ZipFile(p) as z:
+                  assert z.testzip() is None
+                  m = json.loads(z.read("obsidian-ide/manifest.json"))
+                  assert m["id"] == "obsidian-ide" and m["version"] == "0.1.5"
+                  info = json.loads(z.read("obsidian-ide/BUILD-INFO.json"))
+                  assert info["version"] == "0.1.5" and info["commit"] == os.environ["TARGET"]
+                  assert info["platform"] + "-" + info["arch"] == platform
+              print("Verified", p)
+          PY
+      - name: Publish preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'EOF'
+          First installable preview of Obsidian IDE.
+
+          **Verified:** all seven real Obsidian E2E scenarios passed on Windows Server 2022 and Ubuntu 22.04. Build and native PTY checks passed for all four bundled platforms. The release assets are the original CI artifacts from the exact tested source commit, verified by SHA-256.
+
+          Features: persistent integrated terminal, interactive Python and JavaScript execution, native shell, tabs, resize, keyboard focus, readable output, and plugin lifecycle checks.
+
+          **Installation:** download the ZIP matching your operating system and CPU architecture. Extract the obsidian-ide folder into your test vault's .obsidian/plugins/ directory. Preserve runtime and bridge folders. Restart Obsidian and enable Obsidian IDE in Community plugins. Python 3 is required separately for Python execution. Bundled Node.js requires no separate npm installation.
+
+          **Limits:** experimental preview, not recommended for a production vault or classroom deployment yet. macOS GUI and Windows 10/11 manual testing remain outstanding. The terminal runs with the OS user's permissions and is not sandboxed. If activation causes issues, close Obsidian and move only the obsidian-ide plugin directory out of the vault.
+
+          [Build and native tests](https://github.com/helliprojects/obsidianvscode/actions/runs/45885128119)
+          [Real Obsidian E2E](https://github.com/helliprojects/obsidianvscode/actions/runs/45885128515)
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite assets."
+            exit 0
+          fi
+          gh release create "$TAG" assets/*/*.zip assets/*/*.sha256 --target "$TARGET" --title "Obsidian IDE v0.1.5 — Preview" --notes-file notes.md --prerelease
+          gh release view "$TAG" --json url,tagName,isPrerelease,assets
