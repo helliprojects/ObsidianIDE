@@ -1,6 +1,6 @@
 # Obsidian IDE
 
-**Development prototype / 0.1.6** — a desktop Obsidian plugin for programming education. The goal is a VS Code-like workflow inside an ordinary vault: open a code file, edit it, click Run, and interact with the program in a persistent bottom terminal.
+**Development prototype / 0.1.7** — a desktop Obsidian plugin for programming education. The goal is a VS Code-like workflow inside an ordinary vault: open a code file, edit it, click Run, and interact with the program in a persistent bottom terminal.
 
 ## Architecture
 
@@ -17,7 +17,7 @@ Run is in the code view header next to More options (Ctrl+Enter still works). In
 
 ## Install the published preview
 
-1. Open [Releases](https://github.com/helliprojects/obsidianvscode/releases) and download the latest published Windows x64 ZIP. Existing 0.1.6 Linux/macOS packages are historical, not actively maintained. Verify its SHA-256 checksum and extract it.
+1. Open [Releases](https://github.com/helliprojects/obsidianvscode/releases) and download the latest published Windows x64 ZIP. Linux/macOS builds are paused. Verify its SHA-256 checksum and extract it.
 2. Copy the extracted `obsidian-ide` folder to your test vault's `.obsidian/plugins/` directory, preserving the `runtime` and `bridge` subdirectories. Do not mix packages from different platforms. Restart Obsidian, enable community plugins, and enable Obsidian IDE.
 3. Python 3 must be installed separately. The preview bundles Node.js 22 and the native PTY backend, so no npm install or standalone Node is required for normal preview use. If Python is not found, set its executable path in plugin settings. No automatic downloads or code execution occur at startup.
 4. Copy the examples into the visible vault, open a code file, and press Run. Use Ctrl/Cmd+J to toggle the terminal and the × next to each terminal tab to end that session. Right-click a folder or file in Files and select **New code** to create a Python or JavaScript file.
@@ -65,4 +65,4 @@ This is a real local terminal, **not a sandbox**. Commands can access whatever t
 License: not selected yet. This prototype is intended for the owner's review before public distribution.
 
 ### Stability status
-0.1.6 is a preview, not a verified classroom release. Build artifacts alone are not proof of GUI functionality. Require the Windows E2E job, including real screenshot pixel checks, before recommending installation. Test in a disposable vault first. If activation disrupts Obsidian, close the app and move the plugin folder out of the vault; do not remove the entire .obsidian folder.
+0.1.7 is a preview, not a verified classroom release. Build artifacts alone are not proof of GUI functionality. Require the Windows E2E job, including real screenshot pixel checks, before recommending installation. Test in a disposable vault first. If activation disrupts Obsidian, close the app and move the plugin folder out of the vault; do not remove the entire .obsidian folder.

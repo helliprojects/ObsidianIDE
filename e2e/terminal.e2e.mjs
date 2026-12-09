@@ -205,8 +205,15 @@ describe('Obsidian IDE desktop',()=>{
   await clickRun();await visibleTerminal('JS_DEVLAB_OK');
   const original=await terminalText();
   async function settingsTheme(id){
-   await browser.executeObsidian(({app})=>{app.setting.open();app.setting.openTabById('obsidian-ide');});
-   const select=$('.helli-ide-theme-select');await select.waitForDisplayed();await select.selectByAttribute('value',id);
+   await browser.executeObsidian(async ({app})=>{await app.setting.open();});
+   // Navigate the actual Settings sidebar rather than racing openTabById
+   // against the asynchronous construction of the Settings dialog.
+   const nav=$('//div[contains(@class,"vertical-tab-nav-item") and normalize-space(.)="Obsidian IDE"]');
+   await nav.waitForDisplayed({timeout:15000});
+   await nav.click();
+   const select=$('.helli-ide-theme-select');
+   await select.waitForDisplayed({timeout:15000});
+   await select.selectByAttribute('value',id);
    await browser.waitUntil(async()=>browser.executeObsidian(({app},theme)=>app.plugins.plugins['obsidian-ide']?.panel?.el.dataset.ideTheme===theme,id),{timeout:5000});
    await browser.executeObsidian(({app})=>app.setting.close());
   }
@@ -225,7 +232,13 @@ describe('Obsidian IDE desktop',()=>{
     const data=await app.plugins.plugins['obsidian-ide'].loadData();
     if(data.theme!=='monokai')throw Error('Theme not persisted');
    });
-  }finally{await settingsTheme('dark-plus');}
+  }finally{
+   await browser.executeObsidian(async ({app})=>{
+    const plugin=app.plugins.plugins['obsidian-ide'];
+    await plugin.lifecycle.settings.setTheme('dark-plus');
+    app.setting.close();
+   });
+  }
  });
  it('shows readable terminal output in both themes',async()=>{
   const getTheme=()=>browser.execute(()=>document.body.classList.contains('theme-dark')?'dark':'light');
