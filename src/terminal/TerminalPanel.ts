@@ -13,7 +13,7 @@ export class TerminalPanel {
     const grip=this.el.createDiv({cls:'helli-ide-grip'});grip.tabIndex=0;grip.setAttribute('role','separator');grip.setAttribute('aria-label','Resize terminal');grip.setAttribute('aria-orientation','horizontal');const bar=this.el.createDiv({cls:'helli-ide-bar'});
     bar.createSpan({text:'TERMINAL',cls:'helli-ide-title'});this.tabs=bar.createDiv({cls:'helli-ide-tabs'});
     const button=(label:string,fn:()=>void)=>{const b=bar.createEl('button',{text:label});b.dataset.action=label==='×'?'hide':label.toLowerCase().replaceAll(' ','-').replace('+','new');b.onclick=fn;};
-    button('+ Shell',()=>{try{this.shell();}catch(e){new Notice(String(e));}});button('Stop',()=>this.active?.stop());button('Close tab',()=>this.closeActive());button('Clear',()=>this.active?.term.clear());button('×',()=>this.hide());
+    button('+ Shell',()=>{try{this.shell();}catch(e){new Notice(String(e));}});button('Stop',()=>this.active?.stop());button('Clear',()=>this.active?.term.clear());button('×',()=>this.hide());
     this.body=this.el.createDiv({cls:'helli-ide-body'});this.observer=new ResizeObserver(()=>this.active?.resize());this.observer.observe(this.body);
     const persist=()=>{this.settings.config.terminalHeight=this.height;void this.settings.save().catch(e=>new Notice(String(e)));};
     grip.onpointerdown=e=>{
@@ -39,10 +39,50 @@ export class TerminalPanel {
   show(){if(this.disposed)return;this.visible=true;try{this.attach();}catch(e){this.hide();new Notice(String(e));return;}requestAnimationFrame(()=>{this.active?.resize();requestAnimationFrame(()=>this.active?.resize());});}
   hide(){this.visible=false;this.drag?.abort();this.drag=undefined;this.updateHeight();this.root?.style.removeProperty('--helli-ide-height');}
   toggle(){if(this.visible)this.hide();else if(!this.sessions.size){try{this.shell();}catch(e){this.show();new Notice(String(e));}}else this.show();}
-  select(id:string){this.active=this.sessions.get(id);for(const [key,s] of this.sessions)s.host.hidden=key!==id;this.tabs.empty();for(const key of this.sessions.keys()){const b=this.tabs.createEl('button',{text:key});b.classList.toggle('is-active',key===id);b.onclick=()=>this.select(key);}this.show();this.active?.resize();const selected=this.active;selected?.term.focus();requestAnimationFrame(()=>{if(this.active===selected&&this.visible){selected?.resize();selected?.term.focus();}});}
+  private renderTabs(): void {
+    this.tabs.empty();
+    for (const [id, session] of this.sessions) {
+      const tab = this.tabs.createDiv({cls:'helli-ide-tab'});
+      tab.classList.toggle('is-active', session === this.active);
+      const select = tab.createEl('button',{text:id,cls:'helli-ide-tab-select'});
+      select.setAttribute('aria-pressed', String(session === this.active));
+      select.onclick = () => this.select(id);
+      const close = tab.createEl('button',{text:'×',cls:'helli-ide-tab-close'});
+      close.setAttribute('aria-label', 'Close ' + id);
+      close.title = 'Close ' + id;
+      close.onclick = () => this.closeSession(id);
+    }
+  }
+  select(id:string){
+    const session = this.sessions.get(id);
+    if (!session) return;
+    this.active = session;
+    for (const [key,s] of this.sessions) s.host.hidden = key !== id;
+    this.renderTabs();
+    this.show();
+    session.resize(); session.term.focus();
+    requestAnimationFrame(()=>{if(this.active===session&&this.visible){session.resize();session.term.focus();}});
+  }
   launch(id:string,spec:Spec){const bridge=this.runtime.bridgePath();const old=this.sessions.get(id);if(old?.alive){this.select(id);new Notice('Stop the existing session first.');return;}old?.dispose();const s=new TerminalSession(this.body);this.sessions.set(id,s);this.select(id);// Do not write synthetic text before a real PTY: ConPTY controls the cursor.
     try{s.start(this.runtime.nodeExecutable(),bridge,spec);}catch(e){s.alive=false;s.term.writeln('\r\n[Launch error] '+String(e));}}
-  closeActive(){const id=[...this.sessions].find(([,s])=>s===this.active)?.[0];if(!id)return;this.active?.dispose();this.sessions.delete(id);this.active=undefined;const next=this.sessions.keys().next().value;if(next)this.select(next);else {this.tabs.empty();this.hide();}}
+  closeSession(id:string): void {
+    const session = this.sessions.get(id);
+    if (!session) return;
+    const ids = [...this.sessions.keys()];
+    const index = ids.indexOf(id);
+    const wasActive = session === this.active;
+    session.dispose();
+    this.sessions.delete(id);
+    if (!wasActive) { this.renderTabs(); return; }
+    this.active = undefined;
+    const next = ids[index+1] ?? ids[index-1];
+    if (next) this.select(next);
+    else { this.tabs.empty(); this.hide(); }
+  }
+  closeActive(): void {
+    const id = [...this.sessions].find(([,session])=>session===this.active)?.[0];
+    if (id) this.closeSession(id);
+  }
   shell(){let i=1;while(this.sessions.has('Shell '+i))i++;this.launch('Shell '+i,{command:this.settings.config.shell,args:[],cwd:this.workspace.localPath('')});}
   dispose(){if(this.disposed)return;this.disposed=true;this.observer.disconnect();this.hide();for(const s of this.sessions.values())s.dispose();this.sessions.clear();this.active=undefined;this.el.remove();this.root=undefined;}
 }

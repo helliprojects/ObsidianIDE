@@ -1,4 +1,5 @@
-import { Notice, type Plugin } from 'obsidian';
+import { Notice, TFolder, TFile, type Plugin } from 'obsidian';
+import { NewCodeModal } from '../ui/NewCodeModal';
 import { CodeView } from '../editor/CodeView';
 import { CODE_VIEW, CODE_EXTENSIONS } from '../editor/LanguageRegistry';
 import type { ExecutionManager } from '../execution/ExecutionManager';
@@ -25,6 +26,17 @@ export class PluginLifecycle {
         new Notice('Obsidian IDE: .' + extension + ' is already handled by another plugin. Disable that plugin to use this editor.');
       }
     }
+    plugin.registerEvent(plugin.app.workspace.on('file-menu', (menu, file) => {
+      const folder = file instanceof TFolder ? file : file instanceof TFile ? file.parent : null;
+      if (!folder) return;
+      menu.addItem(item => item.setTitle('New code').setIcon('file-code').onClick(() => {
+        new NewCodeModal(plugin.app, folder).open();
+      }));
+    }));
+    plugin.addCommand({
+      id: 'new-code', name: 'New code',
+      callback: () => new NewCodeModal(plugin.app, plugin.app.workspace.getActiveFile()?.parent ?? plugin.app.vault.getRoot()).open(),
+    });
     plugin.addSettingTab(new IDESettings(plugin, this.settings));
     this.events.on('layoutChange', () => this.terminal.onLayoutChange());
     plugin.registerEvent(plugin.app.workspace.on('layout-change', () => this.events.emit('layoutChange', undefined)));

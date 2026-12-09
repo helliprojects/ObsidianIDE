@@ -16,7 +16,7 @@ See [architecture and module responsibilities](docs/architecture.md) for the sou
 1. Open [Releases](https://github.com/helliprojects/obsidianvscode/releases) and download the latest published ZIP for your platform (Windows x64, Linux x64, macOS Intel x64 or Apple Silicon arm64). Verify its SHA-256 checksum and extract it.
 2. Copy the extracted `obsidian-ide` folder to your test vault's `.obsidian/plugins/` directory, preserving the `runtime` and `bridge` subdirectories. Do not mix packages from different platforms. On Linux/macOS, use an unzip utility preserving executable permissions. The build normalizes the executable permission of the macOS node-pty spawn-helper (upstream issue #850). Restart Obsidian, enable community plugins, and enable Obsidian IDE.
 3. Python 3 must be installed separately. The preview bundles Node.js 22 and the native PTY backend, so no npm install or standalone Node is required for normal preview use. If Python is not found, set its executable path in plugin settings. No automatic downloads or code execution occur at startup.
-4. Copy the examples into the visible vault, open a code file, and press Run. Use Ctrl/Cmd+J to toggle the terminal and Close tab to end a session.
+4. Copy the examples into the visible vault, open a code file, and press Run. Use Ctrl/Cmd+J to toggle the terminal and the × next to each terminal tab to end that session. Right-click a folder or file in Files and select **New code** to create a Python or JavaScript file.
 
 The published preview is private to repository collaborators, experimental and unsigned as a package. Normal CI validates builds and GUI tests without storing ZIPs or screenshots. An explicit manual workflow dispatch can retain a temporary artifact for one day when preparing a release or diagnosing a failure. A successful build alone does not prove GUI compatibility.
 
@@ -33,7 +33,7 @@ The published preview is private to repository collaborators, experimental and u
 
 3. Enable community plugins in the test vault and enable **Obsidian IDE**. Disable other plugins claiming `.py` or `.js` extensions, and enable detection of all file extensions in Obsidian's Files and links settings if required.
 4. Copy `examples/hello.py` and `examples/hello.js` outside the hidden plugin folder into a visible vault folder. Open `hello.py`, edit, and click **Run**. Type a name into the terminal.
-5. `Ctrl+J` (`Cmd+J` on macOS) toggles the panel; `Ctrl+Enter` / `Cmd+Enter` runs a code file from its editor. The command palette also provides terminal and run actions. Use `+ Shell` for a regular shell, `Stop` to terminate the selected PTY, and the resize grip to change panel height.
+5. `Ctrl+J` (`Cmd+J` on macOS) toggles the panel; `Ctrl+Enter` / `Cmd+Enter` runs a code file from its editor. The command palette also provides terminal and run actions. Use **New code** in the Files context menu (or command palette) to create a code file. Use `+ Shell` for a regular shell, `Stop` to terminate the selected PTY, × on a tab to close that session, and the resize grip to change panel height.
 6. If the GUI process cannot find Python, Node or your shell, specify absolute executable paths in the plugin settings. The bridge and its dependencies must remain present in the plugin folder.
 
 ## First milestone acceptance criteria (manual, not yet verified)

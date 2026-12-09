@@ -144,8 +144,46 @@ describe('Obsidian IDE desktop',()=>{
   if(process.platform==='win32')await typeTerminal("Write-Output ('HELLI_'+'SHELL_OK')");
   else await typeTerminal("printf 'HELLI_%s\\n' SHELL_OK");
   await visibleTerminal('HELLI_SHELL_OK');
-  await clickBar('Close tab');
+  await $('.helli-ide-tab.is-active .helli-ide-tab-close').click();
   await expect($('.helli-ide-panel')).not.toBeDisplayed();
+ });
+ it('closes inactive and active terminal tabs independently',async()=>{
+  await openFile('hello.js');await clickRun();await visibleTerminal('JS_DEVLAB_OK');
+  await clickBar('+ Shell');
+  await expect($('.helli-ide-tab.is-active .helli-ide-tab-select')).toHaveText('Shell 1');
+  await $('button[aria-label="Close Run"]').click();
+  await expect($('button[aria-label="Close Run"]')).not.toExist();
+  await expect($('.helli-ide-tab.is-active .helli-ide-tab-select')).toHaveText('Shell 1');
+  await clickBar('+ Shell');
+  await expect($('.helli-ide-tab.is-active .helli-ide-tab-select')).toHaveText('Shell 2');
+  await $('button[aria-label="Close Shell 2"]').click();
+  await expect($('.helli-ide-tab.is-active .helli-ide-tab-select')).toHaveText('Shell 1');
+  await $('button[aria-label="Close Shell 1"]').click();
+  await expect($('.helli-ide-panel')).not.toBeDisplayed();
+ });
+ it('creates code from the file explorer context menu',async()=>{
+  await browser.executeObsidian(async ({app})=>{
+   const folder=app.vault.getAbstractFileByPath('Code menu test');
+   if(!folder)await app.vault.createFolder('Code menu test');
+   const leaf=app.workspace.getLeavesOfType('file-explorer')[0];
+   if(leaf)await app.workspace.revealLeaf(leaf);
+  });
+  const folder=$('.nav-folder-title[data-path="Code menu test"]');
+  await folder.waitForDisplayed();
+  await folder.click({button:'right'});
+  const item=$('//div[contains(@class,"menu-item-title") and normalize-space(.)="New code"]');
+  await item.waitForDisplayed();await item.click();
+  const input=$('.helli-new-code-name');
+  await input.waitForDisplayed();await input.setValue('created test');
+  await $('.helli-new-code-create').click();
+  await browser.waitUntil(async()=>browser.executeObsidian(({app})=>app.workspace.getActiveFile()?.path==='Code menu test/created test.py'),{timeout:10000});
+  await expect($('.workspace-leaf.mod-active .helli-ide-editor .cm-content')).toBeDisplayed();
+  await browser.executeObsidian(async ({app})=>{
+   const file=app.vault.getAbstractFileByPath('Code menu test/created test.py');
+   if(file)await app.vault.delete(file);
+   const folder=app.vault.getAbstractFileByPath('Code menu test');
+   if(folder)await app.vault.delete(folder);
+  });
  });
  it('disables and re-enables the installed plugin without leaving workspace layout changes',async()=>{
   await openFile('hello.js');await clickRun();await visibleTerminal('JS_DEVLAB_OK');

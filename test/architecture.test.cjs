@@ -5,7 +5,7 @@ const { mkdtempSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join, resolve, dirname } = require('node:path');
 const dir = mkdtempSync(join(tmpdir(), 'obsidian-ide-architecture-'));
-const paths = ['execution/PythonRunner', 'execution/JavaScriptRunner', 'terminal/TerminalProtocol', 'core/EventBus'];
+const paths = ['execution/PythonRunner', 'execution/JavaScriptRunner', 'terminal/TerminalProtocol', 'core/EventBus', 'editor/CodeFileName'];
 try {
   buildSync({
     entryPoints: paths.map(p => resolve(__dirname, '../src', p + '.ts')),
@@ -16,6 +16,13 @@ try {
   const { javascriptSpec } = require(join(dir, paths[1] + '.js'));
   const { parseBridgeMessage } = require(join(dir, paths[2] + '.js'));
   const { EventBus } = require(join(dir, paths[3] + '.js'));
+  const { codeFileName } = require(join(dir, paths[4] + '.js'));
+  test('new code filenames are portable and match the selected language', () => {
+    assert.equal(codeFileName('تمرین', 'py'), 'تمرین.py');
+    assert.equal(codeFileName('hello.JS', 'js'), 'hello.js');
+    assert.equal(codeFileName('my lesson', 'js'), 'my lesson.js');
+    for (const bad of ['', '../test', 'a/b', 'CON', '.py', 'test.js', 'test.']) assert.throws(() => codeFileName(bad, 'py'));
+  });
   test('runners preserve Unicode paths and pass separate arguments', () => {
     const file = join(tmpdir(), 'تمرین & hello.py');
     assert.deepEqual(pythonSpec('python3', file), { command: 'python3', args: ['-u', file], cwd: dirname(file) });
