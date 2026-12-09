@@ -1,0 +1,27 @@
+name: One-time Actions artifact cleanup
+on:
+  push:
+    branches: ['maintenance/purge-actions-artifacts']
+    paths: ['.github/workflows/purge-actions-artifacts.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Confirm published preview and delete only requested Actions artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GH_REPO" = "helliprojects/obsidianvscode"
+          gh api "repos/$GH_REPO/releases/tags/v0.1.5" | jq -e '[.assets[].name | select(endswith(".zip"))] | length == 4'
+          for id in 15828575452 15827941107 15827817791 15827317901 15149131354 15148983428 15148084907 15147814301 15144693794 15144678654 15144449010 15143464699 15143136884 15143021598 15143005083 15142805703 15142440909 15142261176 15142007177 15141897398 15141837480 15141459123 15141435481 15141419304 15141324282 15141144685 15141027948 15140979901 15140408781 15140314199; do
+            gh api --method DELETE "repos/$GH_REPO/actions/artifacts/$id"
+            echo "Deleted Actions artifact $id"
+          done
+          gh api "repos/$GH_REPO/actions/artifacts?per_page=1" --jq .total_count
