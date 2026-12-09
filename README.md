@@ -11,6 +11,10 @@ See [architecture and module responsibilities](docs/architecture.md) for the sou
 - xterm.js + FitAddon display real PTY sessions. An external Node.js process loads `node-pty`, avoiding a direct dependency on Electron's native ABI. Each shell or run session has its own bridge.
 - Run saves the active file and starts Python (unbuffered) or Node.js in its directory, with separate command arguments instead of constructing a shell command. A running Run session must be stopped or finished before launching another.
 
+## IDE appearance
+
+Run is in the code view header next to More options (Ctrl+Enter still works). In Settings → Community plugins → Obsidian IDE, choose IDE theme: Dark+ (default), Light+, Dark Modern, Monokai, Solarized Dark or High Contrast Dark. The VS Code-inspired palettes apply immediately to all open code editors and terminal sessions, are saved per vault, and are independent of Obsidian's theme. This is CodeMirror, not Monaco; VS Code extension themes are not imported.
+
 ## Install the published preview
 
 1. Open [Releases](https://github.com/helliprojects/obsidianvscode/releases) and download the latest published Windows x64 ZIP. Existing 0.1.6 Linux/macOS packages are historical, not actively maintained. Verify its SHA-256 checksum and extract it.

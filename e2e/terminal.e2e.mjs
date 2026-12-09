@@ -31,7 +31,7 @@ async function visibleTerminal(marker){
   return {x:r.left,y:r.top,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight,bg:getComputedStyle(body).backgroundColor,tabWidth:t?.width??0,rows:rows?.textContent??''};
  });
  expect(stats.w).toBeGreaterThan(100);expect(stats.h).toBeGreaterThan(50);expect(stats.tabWidth).toBeGreaterThan(10);
- expect(stats.bg).toBe('rgb(23, 25, 31)');
+ expect(stats.bg).toBe('rgb(30, 30, 30)');
  // xterm updates its buffer before its asynchronous DOM renderer paints.
  await browser.waitUntil(async()=>browser.execute(m=>{
   const rows=document.querySelector('.helli-ide-session:not([hidden]) .xterm-rows');
@@ -57,7 +57,7 @@ async function visibleTerminal(marker){
  },{timeout:8000,timeoutMsg:'Screenshot has no visible dark terminal and light output pixels'});
 }
 async function clickRun(){
- const btn=$('.workspace-leaf.mod-active .helli-ide-editor-bar button');
+ const btn=$('.workspace-leaf.mod-active .helli-ide-run-action');
  await btn.waitForDisplayed();
  await btn.click();
  await expect($('.helli-ide-panel')).toBeDisplayed();
@@ -193,6 +193,39 @@ describe('Obsidian IDE desktop',()=>{
   await browser.executeObsidian(async ({app})=>{await app.plugins.enablePlugin('obsidian-ide');});
   await browser.waitUntil(async()=>browser.executeObsidian(({app})=>!!app.plugins.plugins['obsidian-ide']),{timeout:10000});
   await openFile('hello.js');await clickRun();await visibleTerminal('JS_DEVLAB_OK');
+ });
+ it('places Run in the view header and applies saved IDE themes to open editors and terminals',async()=>{
+  await openFile('hello.js');
+  const header=await browser.execute(()=>{
+   const run=document.querySelector('.workspace-leaf.mod-active .helli-ide-run-action');
+   const more=run?.parentElement?.querySelector('.view-action.mod-more, .view-action[aria-label="More options"]');
+   return {inHeader:!!run?.closest('.view-header'),adjacent:!!more&&run.nextElementSibling===more};
+  });
+  expect(header.inHeader).toBe(true);expect(header.adjacent).toBe(true);
+  await clickRun();await visibleTerminal('JS_DEVLAB_OK');
+  const original=await terminalText();
+  async function settingsTheme(id){
+   await browser.executeObsidian(({app})=>{app.setting.open();app.setting.openTabById('obsidian-ide');});
+   const select=$('.helli-ide-theme-select');await select.waitForDisplayed();await select.selectByAttribute('value',id);
+   await browser.waitUntil(async()=>browser.executeObsidian(({app},theme)=>app.plugins.plugins['obsidian-ide']?.panel?.el.dataset.ideTheme===theme,id),{timeout:5000});
+   await browser.executeObsidian(({app})=>app.setting.close());
+  }
+  try{
+   for(const [id,bg] of [['light-plus','rgb(255, 255, 255)'],['monokai','rgb(39, 40, 34)']]){
+    await settingsTheme(id);
+    const result=await browser.execute(()=>{
+     const editor=document.querySelector('.workspace-leaf.mod-active .helli-ide-editor .cm-editor');
+     const term=document.querySelector('.helli-ide-body');
+     return {editor:getComputedStyle(editor).backgroundColor,terminal:getComputedStyle(term).backgroundColor};
+    });
+    expect(result.editor).toBe(bg);expect(result.terminal).toBe(bg);
+    expect(await terminalText()).toBe(original);
+   }
+   await browser.executeObsidian(async ({app})=>{
+    const data=await app.plugins.plugins['obsidian-ide'].loadData();
+    if(data.theme!=='monokai')throw Error('Theme not persisted');
+   });
+  }finally{await settingsTheme('dark-plus');}
  });
  it('shows readable terminal output in both themes',async()=>{
   const getTheme=()=>browser.execute(()=>document.body.classList.contains('theme-dark')?'dark':'light');

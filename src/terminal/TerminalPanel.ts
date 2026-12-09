@@ -4,12 +4,15 @@ import type { RuntimeResolver } from '../execution/RuntimeResolver';
 import type { WorkspaceTrust } from '../security/WorkspaceTrust';
 import type { Spec } from './TerminalProtocol';
 import { TerminalSession } from './TerminalSession';
+import { applyPalette, type ThemeId } from '../themes/ThemeRegistry';
 
 export class TerminalPanel {
   el:HTMLElement; body:HTMLElement; tabs:HTMLElement; root?:HTMLElement; sessions=new Map<string,TerminalSession>(); active?:TerminalSession; visible=false; height=240; observer:ResizeObserver; drag?:AbortController; disposed=false;
+  private unsubscribeTheme?: () => void;
   constructor(private readonly app:App, private readonly settings:SettingsManager, private readonly runtime:RuntimeResolver, private readonly workspace:WorkspaceTrust){
     this.height=Number.isFinite(settings.config.terminalHeight)?Math.max(110,settings.config.terminalHeight):240;
-    this.el=document.createElement('section');this.el.className='helli-ide-panel';this.el.hidden=true;
+    this.el=document.createElement('section');this.el.className='helli-ide-panel';this.el.hidden=true;applyPalette(this.el,settings.config.theme);
+    this.unsubscribeTheme=settings.onThemeChange(theme=>this.setTheme(theme));
     const grip=this.el.createDiv({cls:'helli-ide-grip'});grip.tabIndex=0;grip.setAttribute('role','separator');grip.setAttribute('aria-label','Resize terminal');grip.setAttribute('aria-orientation','horizontal');const bar=this.el.createDiv({cls:'helli-ide-bar'});
     bar.createSpan({text:'TERMINAL',cls:'helli-ide-title'});this.tabs=bar.createDiv({cls:'helli-ide-tabs'});
     const button=(label:string,fn:()=>void)=>{const b=bar.createEl('button',{text:label});b.dataset.action=label==='×'?'hide':label.toLowerCase().replaceAll(' ','-').replace('+','new');b.onclick=fn;};
@@ -31,6 +34,7 @@ export class TerminalPanel {
     };
     grip.onkeydown=e=>{if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();this.height+=e.key==='ArrowUp'?20:-20;this.updateHeight();this.active?.resize();persist();};
   }
+  setTheme(theme:ThemeId){applyPalette(this.el,theme);for(const session of this.sessions.values())session.setTheme(theme);}
   attach(){if(!this.visible||this.disposed)return;const workspace=this.app.workspace;
     // Root DOM is an internal layout integration. Prefer the root split if exposed.
     const candidate=(workspace.rootSplit as unknown as {containerEl?:HTMLElement}).containerEl;
@@ -63,7 +67,7 @@ export class TerminalPanel {
     session.resize(); session.term.focus();
     requestAnimationFrame(()=>{if(this.active===session&&this.visible){session.resize();session.term.focus();}});
   }
-  launch(id:string,spec:Spec){const bridge=this.runtime.bridgePath();const old=this.sessions.get(id);if(old?.alive){this.select(id);new Notice('Stop the existing session first.');return;}old?.dispose();const s=new TerminalSession(this.body);this.sessions.set(id,s);this.select(id);// Do not write synthetic text before a real PTY: ConPTY controls the cursor.
+  launch(id:string,spec:Spec){const bridge=this.runtime.bridgePath();const old=this.sessions.get(id);if(old?.alive){this.select(id);new Notice('Stop the existing session first.');return;}old?.dispose();const s=new TerminalSession(this.body,this.settings.config.theme);this.sessions.set(id,s);this.select(id);// Do not write synthetic text before a real PTY: ConPTY controls the cursor.
     try{s.start(this.runtime.nodeExecutable(),bridge,spec);}catch(e){s.alive=false;s.term.writeln('\r\n[Launch error] '+String(e));}}
   closeSession(id:string): void {
     const session = this.sessions.get(id);
@@ -84,5 +88,5 @@ export class TerminalPanel {
     if (id) this.closeSession(id);
   }
   shell(){let i=1;while(this.sessions.has('Shell '+i))i++;this.launch('Shell '+i,{command:this.settings.config.shell,args:[],cwd:this.workspace.localPath('')});}
-  dispose(){if(this.disposed)return;this.disposed=true;this.observer.disconnect();this.hide();for(const s of this.sessions.values())s.dispose();this.sessions.clear();this.active=undefined;this.el.remove();this.root=undefined;}
+  dispose(){if(this.disposed)return;this.disposed=true;this.unsubscribeTheme?.();this.unsubscribeTheme=undefined;this.observer.disconnect();this.hide();for(const s of this.sessions.values())s.dispose();this.sessions.clear();this.active=undefined;this.el.remove();this.root=undefined;}
 }

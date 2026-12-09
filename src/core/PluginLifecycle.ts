@@ -18,7 +18,7 @@ export class PluginLifecycle {
   ) {}
   register(): void {
     const plugin = this.plugin;
-    plugin.registerView(CODE_VIEW, leaf => new CodeView(leaf, this.execution));
+    plugin.registerView(CODE_VIEW, leaf => new CodeView(leaf, this.execution, this.settings));
     for (const extension of CODE_EXTENSIONS) {
       try { plugin.registerExtensions([extension], CODE_VIEW); }
       catch (error) {
