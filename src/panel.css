@@ -27,3 +27,11 @@
 .helli-ide-editor-host .cm-editor{height:100%;direction:ltr;}
 .helli-ide-editor-host .cm-gutters{background:var(--background-secondary);color:var(--text-muted);border-right:1px solid var(--background-modifier-border);}
 .helli-ide-editor-host .cm-content{color:var(--text-normal);}
+
+/* Each terminal has a separate, keyboard-accessible close control. */
+.helli-ide-tab{display:inline-flex;align-items:center;flex:none;gap:2px;border-radius:4px;}
+.helli-ide-tab .helli-ide-tab-select{box-shadow:none;padding-inline:8px;}
+.helli-ide-tab .helli-ide-tab-close{box-shadow:none;background:transparent;min-width:24px;width:24px;padding:0;justify-content:center;color:var(--text-muted);font-size:18px;}
+.helli-ide-tab .helli-ide-tab-close:hover,.helli-ide-tab .helli-ide-tab-close:focus-visible{background:var(--background-modifier-hover);color:var(--text-normal);}
+.helli-new-code-error{color:var(--text-error);}
+.helli-new-code-error:empty{display:none;}

@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      upload_preview:
+        description: 'Temporarily store installable ZIPs for an intentional release'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -60,6 +65,7 @@ jobs:
       - name: Archive and checksum
         run: python scripts/archive.py
       - name: Upload installable preview
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_preview
         uses: actions/upload-artifact@v6
         with:
           name: obsidian-ide-${{ matrix.platform }}
@@ -67,4 +73,4 @@ jobs:
             dist/*.zip
             dist/*.sha256
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1

@@ -2,9 +2,14 @@ name: Obsidian IDE E2E
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'bridge/**', 'e2e/**', 'test-vault/**', 'scripts/**', 'package*.json', 'manifest.json', 'build.mjs', '.github/workflows/devlab.yml']
+    paths: ['src/**', 'bridge/**', 'e2e/**', 'test-vault/**', 'scripts/**', 'tools/devlab/**', 'package*.json', 'manifest.json', 'build.mjs', '.github/workflows/devlab.yml']
   pull_request:
   workflow_dispatch:
+    inputs:
+      upload_diagnostics:
+        description: 'Temporarily retain GUI diagnostic files'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -16,9 +21,71 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-22.04, windows-2022]
-    uses: helliprojects/obsidian-devlab/.github/workflows/e2e.yml@d514890abe58e30053ed69dcc153ba31b4f73474
-    with:
-      runner: ${{ matrix.runner }}
-      harness_ref: d514890abe58e30053ed69dcc153ba31b4f73474
-      plugin_path: dist/obsidian-ide
-      extras: '["bridge","runtime"]'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install Linux display dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libgtk-3-0 libnss3 libasound2 libgbm1
+      - name: Install caller dependencies
+        shell: bash
+        run: |
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+      - name: Prepare plugin and run caller checks
+        run: npm run devlab:prepare
+      - name: Install local harness dependencies
+        working-directory: tools/devlab
+        shell: bash
+        run: |
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+      - name: Prepare disposable vault
+        env:
+          DEVLAB_ROOT: ${{ github.workspace }}
+          DEVLAB_PLUGIN_PATH: dist/obsidian-ide
+          DEVLAB_VAULT_PATH: test-vault
+          DEVLAB_SPECS_PATH: e2e
+          DEVLAB_EXTRAS: '["bridge","runtime"]'
+          DEVLAB_OBSIDIAN_VERSION: latest
+        run: node tools/devlab/scripts/prepare.mjs
+      - name: Run real Obsidian under Xvfb
+        if: runner.os == 'Linux'
+        working-directory: tools/devlab
+        env:
+          DEVLAB_ROOT: ${{ github.workspace }}
+        run: xvfb-run -a -s "-screen 0 1440x1000x24" npm run test:e2e
+      - name: Run real Obsidian on Windows desktop
+        if: runner.os == 'Windows'
+        working-directory: tools/devlab
+        env:
+          DEVLAB_ROOT: ${{ github.workspace }}
+        run: npm run test:e2e
+      - name: Print structured test diagnostics to Actions log
+        if: always()
+        shell: bash
+        run: |
+          if [ -d .devlab-reports ]; then
+            for report in .devlab-reports/*.json; do
+              [ -f "$report" ] || continue
+              echo "=== $report ==="
+              cat "$report"
+              echo
+            done
+          fi
+      - name: Upload diagnostics on explicit request
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.upload_diagnostics
+        uses: actions/upload-artifact@v6
+        with:
+          name: devlab-e2e-${{ runner.os }}-${{ github.run_attempt }}
+          path: .devlab-reports/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 1

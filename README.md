@@ -1,22 +1,24 @@
 # Obsidian IDE
 
-**Development prototype / 0.1.5** — a desktop Obsidian plugin for programming education. The goal is a VS Code-like workflow inside an ordinary vault: open a code file, edit it, click Run, and interact with the program in a persistent bottom terminal.
+**Development prototype / 0.1.6** — a desktop Obsidian plugin for programming education. The goal is a VS Code-like workflow inside an ordinary vault: open a code file, edit it, click Run, and interact with the program in a persistent bottom terminal.
 
 ## Architecture
+
+See [architecture and module responsibilities](docs/architecture.md) for the source layout.
 
 - Obsidian `TextFileView` for `.py` and `.js` files; CodeMirror 6 provides line numbers, syntax highlighting and editing.
 - A bottom panel attached to the main workspace root, not to an individual file. Hide/show does not terminate sessions. The panel uses a CSS layout integration that needs testing against Obsidian versions and themes.
 - xterm.js + FitAddon display real PTY sessions. An external Node.js process loads `node-pty`, avoiding a direct dependency on Electron's native ABI. Each shell or run session has its own bridge.
 - Run saves the active file and starts Python (unbuffered) or Node.js in its directory, with separate command arguments instead of constructing a shell command. A running Run session must be stopped or finished before launching another.
 
-## Install a CI preview (after a successful build)
+## Install the published preview
 
-1. Open [Actions](https://github.com/helliprojects/obsidianvscode/actions), select a successful **Build and package** run, then download the artifact for your platform (Windows x64, Linux x64, macOS Intel x64 or Apple Silicon arm64). Unzip the outer artifact, then the included platform ZIP.
+1. Open [Releases](https://github.com/helliprojects/obsidianvscode/releases) and download the latest published ZIP for your platform (Windows x64, Linux x64, macOS Intel x64 or Apple Silicon arm64). Verify its SHA-256 checksum and extract it.
 2. Copy the extracted `obsidian-ide` folder to your test vault's `.obsidian/plugins/` directory, preserving the `runtime` and `bridge` subdirectories. Do not mix packages from different platforms. On Linux/macOS, use an unzip utility preserving executable permissions. The build normalizes the executable permission of the macOS node-pty spawn-helper (upstream issue #850). Restart Obsidian, enable community plugins, and enable Obsidian IDE.
 3. Python 3 must be installed separately. The preview bundles Node.js 22 and the native PTY backend, so no npm install or standalone Node is required for normal preview use. If Python is not found, set its executable path in plugin settings. No automatic downloads or code execution occur at startup.
-4. Copy the examples into the visible vault, open a code file, and press Run. Use Ctrl/Cmd+J to toggle the terminal and Close tab to end a session.
+4. Copy the examples into the visible vault, open a code file, and press Run. Use Ctrl/Cmd+J to toggle the terminal and the × next to each terminal tab to end that session. Right-click a folder or file in Files and select **New code** to create a Python or JavaScript file.
 
-Artifacts are private to repository collaborators, experimental, unsigned as a package, and not a public release. A successful automated build does not prove Obsidian GUI compatibility.
+The published preview is private to repository collaborators, experimental and unsigned as a package. Normal CI validates builds and GUI tests without storing ZIPs or screenshots. An explicit manual workflow dispatch can retain a temporary artifact for one day when preparing a release or diagnosing a failure. A successful build alone does not prove GUI compatibility.
 
 ## Developer setup
 
@@ -31,7 +33,7 @@ Artifacts are private to repository collaborators, experimental, unsigned as a p
 
 3. Enable community plugins in the test vault and enable **Obsidian IDE**. Disable other plugins claiming `.py` or `.js` extensions, and enable detection of all file extensions in Obsidian's Files and links settings if required.
 4. Copy `examples/hello.py` and `examples/hello.js` outside the hidden plugin folder into a visible vault folder. Open `hello.py`, edit, and click **Run**. Type a name into the terminal.
-5. `Ctrl+J` (`Cmd+J` on macOS) toggles the panel; `Ctrl+Enter` / `Cmd+Enter` runs a code file from its editor. The command palette also provides terminal and run actions. Use `+ Shell` for a regular shell, `Stop` to terminate the selected PTY, and the resize grip to change panel height.
+5. `Ctrl+J` (`Cmd+J` on macOS) toggles the panel; `Ctrl+Enter` / `Cmd+Enter` runs a code file from its editor. The command palette also provides terminal and run actions. Use **New code** in the Files context menu (or command palette) to create a code file. Use `+ Shell` for a regular shell, `Stop` to terminate the selected PTY, × on a tab to close that session, and the resize grip to change panel height.
 6. If the GUI process cannot find Python, Node or your shell, specify absolute executable paths in the plugin settings. The bridge and its dependencies must remain present in the plugin folder.
 
 ## First milestone acceptance criteria (manual, not yet verified)
@@ -43,7 +45,7 @@ Artifacts are private to repository collaborators, experimental, unsigned as a p
 
 ## Verification status
 
-CI runs dependency-free protocol and Windows executable-resolution unit tests. The v0.1.1 follow-up build passed Linux and both macOS architectures; Windows failed its Python launch test. v0.1.2 resolves Windows executables before native PTY launch, bundles the ConPTY DLL beside the native module, and updates Actions to Node 24-based versions. Check the latest CI run for verification. npm DNS is unavailable there; CI is configured to install dependencies, type-check, build, run native PTY integration tests and package each platform. Consult Actions for actual results. Obsidian GUI checks remain manual. No root lockfile has yet been generated; the build records actual Node/node-pty versions.
+CI runs dependency-free protocol and Windows executable-resolution unit tests. The v0.1.1 follow-up build passed Linux and both macOS architectures; Windows failed its Python launch test. v0.1.2 resolves Windows executables before native PTY launch, bundles the ConPTY DLL beside the native module, and updates Actions to Node 24-based versions. Check the latest CI run for verification. npm DNS is unavailable there; CI is configured to install dependencies, type-check, build, run native PTY integration tests and package each platform. Consult Actions for actual results. Obsidian GUI checks run on Windows and Linux; manual acceptance testing remains necessary. No root lockfile has yet been generated; the build records actual Node/node-pty versions.
 
 ## Security
 
@@ -59,4 +61,4 @@ This is a real local terminal, **not a sandbox**. Commands can access whatever t
 License: not selected yet. This prototype is intended for the owner's review before public distribution.
 
 ### Stability status
-0.1.5 is a candidate, not a verified classroom release. Build artifacts alone are not proof of GUI functionality. Require the Windows and Linux E2E jobs, including real screenshot pixel checks, before recommending installation. Test in a disposable vault first. If activation disrupts Obsidian, close the app and move the plugin folder out of the vault; do not remove the entire .obsidian folder.
+0.1.6 is a preview, not a verified classroom release. Build artifacts alone are not proof of GUI functionality. Require the Windows and Linux E2E jobs, including real screenshot pixel checks, before recommending installation. Test in a disposable vault first. If activation disrupts Obsidian, close the app and move the plugin folder out of the vault; do not remove the entire .obsidian folder.
