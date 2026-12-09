@@ -4,6 +4,8 @@
 
 ## Architecture
 
+See [architecture and module responsibilities](docs/architecture.md) for the source layout.
+
 - Obsidian `TextFileView` for `.py` and `.js` files; CodeMirror 6 provides line numbers, syntax highlighting and editing.
 - A bottom panel attached to the main workspace root, not to an individual file. Hide/show does not terminate sessions. The panel uses a CSS layout integration that needs testing against Obsidian versions and themes.
 - xterm.js + FitAddon display real PTY sessions. An external Node.js process loads `node-pty`, avoiding a direct dependency on Electron's native ABI. Each shell or run session has its own bridge.

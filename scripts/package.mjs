@@ -13,6 +13,7 @@ await rm(out,{recursive:true,force:true});
 await mkdir(join(out,'bridge'),{recursive:true});
 await mkdir(join(out,'runtime'),{recursive:true});
 for(const file of ['manifest.json','main.js','styles.css','README.md'])await cp(join(root,file),join(out,file));
+await cp('docs',join(out,'docs'),{recursive:true});
 await cp('examples',join(out,'examples'),{recursive:true});
 for(const file of ['pty.cjs','protocol.cjs','executable.cjs'])await cp(join('bridge',file),join(out,'bridge',file));
 const nativePackage=JSON.parse(await readFile('node_modules/node-pty/package.json','utf8'));
