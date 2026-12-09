@@ -11,4 +11,4 @@ The plugin entry point is a composition root. The existing editor, Run and Shell
 - UI styling remains in src/panel.css because the existing build consumes that path. No new UI framework or empty directory is introduced.
 - bridge: unchanged external Node.js/native PTY backend. The plugin and bridge continue to communicate using newline-delimited JSON.
 
-No version bump or new release is part of this refactor. Native PTY tests, real Obsidian E2E, and platform packaging remain the regression gates. Known process-tree cleanup, sandboxing and backpressure limitations remain open.
+The 0.1.6 preview includes this refactor and the New code and individual terminal close controls. Native PTY tests, real Obsidian E2E, and platform packaging remain the regression gates. Known process-tree cleanup, sandboxing and backpressure limitations remain open.

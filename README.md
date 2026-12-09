@@ -1,6 +1,6 @@
 # Obsidian IDE
 
-**Development prototype / 0.1.5** — a desktop Obsidian plugin for programming education. The goal is a VS Code-like workflow inside an ordinary vault: open a code file, edit it, click Run, and interact with the program in a persistent bottom terminal.
+**Development prototype / 0.1.6** — a desktop Obsidian plugin for programming education. The goal is a VS Code-like workflow inside an ordinary vault: open a code file, edit it, click Run, and interact with the program in a persistent bottom terminal.
 
 ## Architecture
 
@@ -61,4 +61,4 @@ This is a real local terminal, **not a sandbox**. Commands can access whatever t
 License: not selected yet. This prototype is intended for the owner's review before public distribution.
 
 ### Stability status
-0.1.5 is a candidate, not a verified classroom release. Build artifacts alone are not proof of GUI functionality. Require the Windows and Linux E2E jobs, including real screenshot pixel checks, before recommending installation. Test in a disposable vault first. If activation disrupts Obsidian, close the app and move the plugin folder out of the vault; do not remove the entire .obsidian folder.
+0.1.6 is a preview, not a verified classroom release. Build artifacts alone are not proof of GUI functionality. Require the Windows and Linux E2E jobs, including real screenshot pixel checks, before recommending installation. Test in a disposable vault first. If activation disrupts Obsidian, close the app and move the plugin folder out of the vault; do not remove the entire .obsidian folder.

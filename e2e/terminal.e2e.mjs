@@ -182,7 +182,7 @@ describe('Obsidian IDE desktop',()=>{
    const file=app.vault.getAbstractFileByPath('Code menu test/created test.py');
    if(file)await app.vault.delete(file);
    const folder=app.vault.getAbstractFileByPath('Code menu test');
-   if(folder)await app.vault.delete(folder);
+   if(folder)await app.vault.delete(folder, true);
   });
  });
  it('disables and re-enables the installed plugin without leaving workspace layout changes',async()=>{
