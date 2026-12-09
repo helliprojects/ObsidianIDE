@@ -11,14 +11,14 @@ See [architecture and module responsibilities](docs/architecture.md) for the sou
 - xterm.js + FitAddon display real PTY sessions. An external Node.js process loads `node-pty`, avoiding a direct dependency on Electron's native ABI. Each shell or run session has its own bridge.
 - Run saves the active file and starts Python (unbuffered) or Node.js in its directory, with separate command arguments instead of constructing a shell command. A running Run session must be stopped or finished before launching another.
 
-## Install a CI preview (after a successful build)
+## Install the published preview
 
-1. Open [Actions](https://github.com/helliprojects/obsidianvscode/actions), select a successful **Build and package** run, then download the artifact for your platform (Windows x64, Linux x64, macOS Intel x64 or Apple Silicon arm64). Unzip the outer artifact, then the included platform ZIP.
+1. Open [Releases](https://github.com/helliprojects/obsidianvscode/releases) and download the latest published ZIP for your platform (Windows x64, Linux x64, macOS Intel x64 or Apple Silicon arm64). Verify its SHA-256 checksum and extract it.
 2. Copy the extracted `obsidian-ide` folder to your test vault's `.obsidian/plugins/` directory, preserving the `runtime` and `bridge` subdirectories. Do not mix packages from different platforms. On Linux/macOS, use an unzip utility preserving executable permissions. The build normalizes the executable permission of the macOS node-pty spawn-helper (upstream issue #850). Restart Obsidian, enable community plugins, and enable Obsidian IDE.
 3. Python 3 must be installed separately. The preview bundles Node.js 22 and the native PTY backend, so no npm install or standalone Node is required for normal preview use. If Python is not found, set its executable path in plugin settings. No automatic downloads or code execution occur at startup.
 4. Copy the examples into the visible vault, open a code file, and press Run. Use Ctrl/Cmd+J to toggle the terminal and Close tab to end a session.
 
-Artifacts are private to repository collaborators, experimental, unsigned as a package, and not a public release. A successful automated build does not prove Obsidian GUI compatibility.
+The published preview is private to repository collaborators, experimental and unsigned as a package. Normal CI validates builds and GUI tests without storing ZIPs or screenshots. An explicit manual workflow dispatch can retain a temporary artifact for one day when preparing a release or diagnosing a failure. A successful build alone does not prove GUI compatibility.
 
 ## Developer setup
 
@@ -45,7 +45,7 @@ Artifacts are private to repository collaborators, experimental, unsigned as a p
 
 ## Verification status
 
-CI runs dependency-free protocol and Windows executable-resolution unit tests. The v0.1.1 follow-up build passed Linux and both macOS architectures; Windows failed its Python launch test. v0.1.2 resolves Windows executables before native PTY launch, bundles the ConPTY DLL beside the native module, and updates Actions to Node 24-based versions. Check the latest CI run for verification. npm DNS is unavailable there; CI is configured to install dependencies, type-check, build, run native PTY integration tests and package each platform. Consult Actions for actual results. Obsidian GUI checks remain manual. No root lockfile has yet been generated; the build records actual Node/node-pty versions.
+CI runs dependency-free protocol and Windows executable-resolution unit tests. The v0.1.1 follow-up build passed Linux and both macOS architectures; Windows failed its Python launch test. v0.1.2 resolves Windows executables before native PTY launch, bundles the ConPTY DLL beside the native module, and updates Actions to Node 24-based versions. Check the latest CI run for verification. npm DNS is unavailable there; CI is configured to install dependencies, type-check, build, run native PTY integration tests and package each platform. Consult Actions for actual results. Obsidian GUI checks run on Windows and Linux; manual acceptance testing remains necessary. No root lockfile has yet been generated; the build records actual Node/node-pty versions.
 
 ## Security
 

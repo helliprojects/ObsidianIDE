@@ -9,3 +9,5 @@ dist/
 .devlab-harness/
 .devlab-reports/
 .obsidian-cache/
+
+/tools/devlab/runtime-specs/

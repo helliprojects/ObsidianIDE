@@ -1,0 +1,3 @@
+# Local DevLab test harness
+
+Snapshot of the internal helliprojects/obsidian-devlab harness at commit d514890abe58e30053ed69dcc153ba31b4f73474. Only the three files required to run this repository's real GUI tests are included (the standalone fixture script is omitted from package.json). No student data or credentials are included. Keeping the harness inside this private repository avoids cross-repository workflow and checkout permissions. This directory is test infrastructure, not part of the installed plugin. Update it deliberately against the upstream source. Generated runtime specs are ignored.
