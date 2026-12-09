@@ -1,8 +1,5 @@
 name: Publish v0.1.6 preview
 on:
-  push:
-    branches: [main]
-    paths: ['manifest.json']
   workflow_dispatch:
 permissions:
   contents: read

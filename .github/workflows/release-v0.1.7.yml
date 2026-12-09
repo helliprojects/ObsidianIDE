@@ -1,0 +1,137 @@
+name: Publish v0.1.7 preview
+on:
+  push:
+    branches: [main]
+    paths: ['manifest.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publish-v0.1.7
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    outputs:
+      publish: ${{ steps.draft.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(jq -r .version manifest.json)" = "0.1.7"
+          if gh release view v0.1.7 --json isDraft --jq .isDraft > /tmp/ide-draft; then
+            if [ "$(cat /tmp/ide-draft)" = false ]; then
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            test "$(gh release view v0.1.7 --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA"
+          else
+            gh release create v0.1.7 --target "$GITHUB_SHA" --draft --prerelease --title "Obsidian IDE v0.1.7 — Preview" --notes "VS Code-inspired IDE themes and Run in the editor header. Windows x64 only."
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+  package:
+    needs: prepare
+    if: needs.prepare.outputs.publish == 'true'
+    permissions:
+      contents: write
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        id: python
+        with:
+          python-version: '3.11'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:pty
+        env:
+          IDE_TEST_PYTHON: ${{ steps.python.outputs.python-path }}
+      - run: npm run package
+      - run: npm run test:pty
+        env:
+          IDE_TEST_PACKAGED: '1'
+          IDE_TEST_PYTHON: ${{ steps.python.outputs.python-path }}
+      - run: python scripts/archive.py
+      - name: Upload exact tested ZIP directly to draft Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PLATFORM: win32-x64
+        run: |
+          set -euo pipefail
+          zip="dist/obsidian-ide-0.1.7-$PLATFORM.zip"
+          gh release upload v0.1.7 "$zip" "$zip.sha256" --clobber
+  publish:
+    needs: [prepare, package]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+      actions: read
+    timeout-minutes: 20
+    steps:
+      - name: Require successful GUI tests of this exact main commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 90); do
+            result=$(gh api "repos/$GH_REPO/actions/workflows/devlab.yml/runs?head_sha=$GITHUB_SHA&event=push" --jq '.workflow_runs[0].conclusion // ""')
+            if [ "$result" = success ]; then exit 0; fi
+            if [ -n "$result" ]; then echo "GUI validation failed: $result"; exit 1; fi
+            sleep 10
+          done
+          echo "GUI validation not completed"; exit 1
+      - name: Verify draft assets and publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir assets
+          gh release download v0.1.7 --dir assets
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, zipfile
+          root = pathlib.Path('assets')
+          for platform in ('win32-x64',):
+              p = root / f'obsidian-ide-0.1.7-{platform}.zip'
+              assert hashlib.sha256(p.read_bytes()).hexdigest() == p.with_name(p.name + '.sha256').read_text().split()[0]
+              with zipfile.ZipFile(p) as z:
+                  assert z.testzip() is None
+                  m = json.loads(z.read('obsidian-ide/manifest.json'))
+                  i = json.loads(z.read('obsidian-ide/BUILD-INFO.json'))
+                  assert m['id'] == 'obsidian-ide' and m['version'] == '0.1.7'
+                  assert i['commit'] == os.environ['GITHUB_SHA'] and i['platform'] + '-' + i['arch'] == platform
+          PY
+          cat > notes.md <<'EOF'
+          Windows x64 preview with Run beside More options, six selectable VS Code-inspired editor and terminal themes, live theme updates and saved preferences. Retains New code and individual terminal tab close controls.
+          Includes Python/JavaScript editing and real interactive terminal execution. Windows x64 GUI and native package checks are required before publication.
+          Download the Windows x64 ZIP, extract obsidian-ide into .obsidian/plugins, preserve bridge and runtime, restart Obsidian and enable the plugin. Python 3 is installed separately.
+          Experimental preview; no sandbox. Linux/macOS builds are paused; manual Windows 10/11 and classroom validation remain outstanding.
+          EOF
+          gh release edit v0.1.7 --draft=false --prerelease --notes-file notes.md
+          # The owner requested only the latest release. Preserve the old tag and source.
+          if gh release view v0.1.6 >/dev/null 2>&1; then
+            gh release delete v0.1.6 --yes
+          fi

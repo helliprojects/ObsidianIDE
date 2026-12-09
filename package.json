@@ -1,6 +1,6 @@
 {
   "name": "obsidian-ide",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "private": true,
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
@@ -20,7 +20,9 @@
     "@codemirror/lang-python": "^6.1.6",
     "@codemirror/lang-javascript": "^6.2.2",
     "node-pty": "1.1.0",
-    "@codemirror/commands": "^6.8.0"
+    "@codemirror/commands": "^6.8.0",
+    "@codemirror/language": "^6.10.0",
+    "@lezer/highlight": "^1.2.0"
   },
   "devDependencies": {
     "obsidian": "^1.8.7",

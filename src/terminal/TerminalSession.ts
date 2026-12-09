@@ -5,16 +5,19 @@ import { createInterface } from 'node:readline';
 import { dirname } from 'node:path';
 import { parseBridgeMessage, type ClientMessage, type Spec } from './TerminalProtocol';
 
+import { terminalTheme, type ThemeId } from '../themes/ThemeRegistry';
+
 export class TerminalSession {
   host:HTMLElement; term:Terminal; fit=new FitAddon(); child?:ChildProcessWithoutNullStreams; alive=false; disposed=false;
-  constructor(parent:HTMLElement){
+  constructor(parent:HTMLElement,theme:ThemeId){
     this.host=parent.createDiv({cls:'helli-ide-session'});
-    this.term=new Terminal({cursorBlink:true,scrollback:5000,fontSize:13,allowProposedApi:false,theme:{background:'#17191f',foreground:'#e5e7eb'}});
+    this.term=new Terminal({cursorBlink:true,scrollback:5000,fontSize:13,allowProposedApi:false,theme:terminalTheme(theme)});
     this.term.loadAddon(this.fit);this.term.open(this.host);
     this.host.addEventListener('pointerdown',()=>this.term.focus());
     this.term.onData(data=>this.send({type:'write',data}));
     this.term.onResize(({cols,rows})=>this.send({type:'resize',cols,rows}));
   }
+  setTheme(theme:ThemeId){if(!this.disposed)this.term.options.theme=terminalTheme(theme);}
   resize(){if(this.host.isConnected&&!this.host.hidden&&this.host.clientWidth>20&&this.host.clientHeight>20)try{this.fit.fit();this.term.refresh(0,this.term.rows-1);}catch{/* Layout may be hidden. */}}
   send(msg:ClientMessage){if(this.child?.stdin.writable&&!this.child.stdin.destroyed)this.child.stdin.write(JSON.stringify(msg)+'\n');}
   start(node:string,bridge:string,spec:Spec){

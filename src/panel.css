@@ -5,28 +5,25 @@
  display:grid!important; grid-template-rows:8px 36px minmax(0,1fr)!important;
  flex:none!important; min-width:0!important; min-height:0!important;
  box-sizing:border-box!important; overflow:hidden!important; z-index:30!important;
- background:var(--background-primary,#fff); border-top:1px solid var(--background-modifier-border,#aaa); direction:ltr;
+ background:var(--helli-ide-panel,#252526);color:var(--helli-ide-fg,#d4d4d4); border-top:1px solid var(--helli-ide-border,#3c3c3c); direction:ltr;
 }
 .helli-ide-panel[hidden],.helli-ide-session[hidden]{display:none!important;}
-.helli-ide-panel .helli-ide-grip {display:block!important;position:relative!important;z-index:3!important;height:8px!important;width:100%!important;background:var(--background-modifier-border,#aaa);cursor:ns-resize;touch-action:none;pointer-events:auto!important;user-select:none;}
-.helli-ide-grip:hover,.helli-ide-grip:focus{background:var(--interactive-accent,#7868d0);}
-.helli-ide-panel .helli-ide-bar,.helli-ide-editor-bar{display:flex!important;align-items:center;gap:6px;padding:2px 8px;box-sizing:border-box;min-width:0;}
+.helli-ide-panel .helli-ide-grip {display:block!important;position:relative!important;z-index:3!important;height:8px!important;width:100%!important;background:var(--helli-ide-border,#3c3c3c);cursor:ns-resize;touch-action:none;pointer-events:auto!important;user-select:none;}
+.helli-ide-grip:hover,.helli-ide-grip:focus{background:var(--helli-ide-accent,#007acc);}
+.helli-ide-panel .helli-ide-bar{display:flex!important;align-items:center;gap:6px;padding:2px 8px;box-sizing:border-box;min-width:0;}
 .helli-ide-panel .helli-ide-bar{overflow:auto;white-space:nowrap;height:36px;}
-.helli-ide-title{font-size:12px;color:var(--text-muted);font-weight:600;flex:none;}
+.helli-ide-title{font-size:12px;color:var(--helli-ide-muted,#858585);font-weight:600;flex:none;}
 .helli-ide-panel .helli-ide-tabs{display:flex!important;gap:4px;flex:1 0 68px!important;min-width:68px!important;overflow:auto;}
 .helli-ide-panel .helli-ide-tabs button,.helli-ide-panel .helli-ide-bar > button{display:inline-flex!important;flex:none!important;white-space:nowrap;align-items:center;}
-.helli-ide-tabs .is-active{border-bottom:2px solid var(--interactive-accent);}
-.helli-ide-panel .helli-ide-body{display:block!important;position:relative!important;min-height:0!important;min-width:0!important;overflow:hidden!important;background:#17191f!important;color:#e5e7eb!important;}
-.helli-ide-panel .helli-ide-session:not([hidden]){display:block!important;position:absolute!important;inset:0!important;padding:4px 8px;box-sizing:border-box;overflow:hidden!important;min-width:0;min-height:0;background:#17191f!important;}
-.helli-ide-session .xterm{position:relative!important;display:block!important;width:100%!important;height:100%!important;background:#17191f!important;}
-.helli-ide-session .xterm-viewport{background:#17191f!important;}
+.helli-ide-tabs .is-active{border-bottom:2px solid var(--helli-ide-accent,#007acc);}
+.helli-ide-panel .helli-ide-body{display:block!important;position:relative!important;min-height:0!important;min-width:0!important;overflow:hidden!important;background:var(--helli-ide-bg,#1e1e1e)!important;color:var(--helli-ide-fg,#d4d4d4)!important;}
+.helli-ide-panel .helli-ide-session:not([hidden]){display:block!important;position:absolute!important;inset:0!important;padding:4px 8px;box-sizing:border-box;overflow:hidden!important;min-width:0;min-height:0;background:var(--helli-ide-bg,#1e1e1e)!important;}
+.helli-ide-session .xterm{position:relative!important;display:block!important;width:100%!important;height:100%!important;background:var(--helli-ide-bg,#1e1e1e)!important;}
+.helli-ide-session .xterm-viewport{background:var(--helli-ide-bg,#1e1e1e)!important;}
 .helli-ide-session .xterm-screen{position:relative!important;}
 .helli-ide-editor{display:flex;flex-direction:column;padding:0!important;overflow:hidden!important;}
 .helli-ide-editor-host{flex:1;min-height:0;overflow:hidden;}
-.helli-ide-editor-bar{justify-content:flex-end;flex:none;border-bottom:1px solid var(--background-modifier-border);}
 .helli-ide-editor-host .cm-editor{height:100%;direction:ltr;}
-.helli-ide-editor-host .cm-gutters{background:var(--background-secondary);color:var(--text-muted);border-right:1px solid var(--background-modifier-border);}
-.helli-ide-editor-host .cm-content{color:var(--text-normal);}
 
 /* Each terminal has a separate, keyboard-accessible close control. */
 .helli-ide-tab{display:inline-flex;align-items:center;flex:none;gap:2px;border-radius:4px;}
@@ -35,3 +32,10 @@
 .helli-ide-tab .helli-ide-tab-close:hover,.helli-ide-tab .helli-ide-tab-close:focus-visible{background:var(--background-modifier-hover);color:var(--text-normal);}
 .helli-new-code-error{color:var(--text-error);}
 .helli-new-code-error:empty{display:none;}
+
+.helli-ide-editor{background:var(--helli-ide-bg,#1e1e1e);color:var(--helli-ide-fg,#d4d4d4);}
+.helli-ide-run-action{color:var(--text-muted);}
+.helli-ide-run-action:hover,.helli-ide-run-action:focus-visible{color:var(--text-normal);}
+.helli-ide-panel .helli-ide-bar button{background:var(--helli-ide-panel);color:var(--helli-ide-fg);box-shadow:none;}
+.helli-ide-panel .helli-ide-bar button:hover,.helli-ide-panel .helli-ide-bar button:focus-visible{background:var(--helli-ide-active);color:var(--helli-ide-fg);}
+.helli-ide-panel .helli-ide-tab-close{color:var(--helli-ide-muted);}
