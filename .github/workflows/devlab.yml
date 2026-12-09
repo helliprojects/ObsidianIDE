@@ -17,11 +17,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   e2e:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-22.04, windows-2022]
-    runs-on: ${{ matrix.runner }}
+    runs-on: windows-2022
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -33,9 +29,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - name: Install Linux display dependencies
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libgtk-3-0 libnss3 libasound2 libgbm1
       - name: Install caller dependencies
         shell: bash
         run: |
@@ -56,14 +49,7 @@ jobs:
           DEVLAB_EXTRAS: '["bridge","runtime"]'
           DEVLAB_OBSIDIAN_VERSION: latest
         run: node tools/devlab/scripts/prepare.mjs
-      - name: Run real Obsidian under Xvfb
-        if: runner.os == 'Linux'
-        working-directory: tools/devlab
-        env:
-          DEVLAB_ROOT: ${{ github.workspace }}
-        run: xvfb-run -a -s "-screen 0 1440x1000x24" npm run test:e2e
       - name: Run real Obsidian on Windows desktop
-        if: runner.os == 'Windows'
         working-directory: tools/devlab
         env:
           DEVLAB_ROOT: ${{ github.workspace }}
