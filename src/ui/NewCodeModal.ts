@@ -14,8 +14,17 @@ export class NewCodeModal extends Modal {
     error.setAttribute('role', 'alert');
     let input: HTMLInputElement;
     new Setting(this.contentEl).setName('Language').addDropdown(dropdown => dropdown
-      .addOption('py', 'Python (.py)').addOption('js', 'JavaScript (.js)')
-      .setValue(this.extension).onChange(value => { this.extension = value === 'js' ? 'js' : 'py'; }));
+      .addOption('py', 'Python (.py)')
+      .addOption('js', 'JavaScript (.js)')
+      .addOption('html', 'HTML (.html)')
+      .addOption('css', 'CSS (.css)')
+      .addOption('yaml', 'YAML (.yaml)')
+      .addOption('json', 'JSON (.json)')
+      .setValue(this.extension).onChange(value => {
+        if (['py', 'js', 'html', 'css', 'yaml', 'json'].includes(value)) {
+          this.extension = value as CodeExtension;
+        }
+      }));
     new Setting(this.contentEl).setName('File name').addText(text => {
       input = text.inputEl;
       input.classList.add('helli-new-code-name');

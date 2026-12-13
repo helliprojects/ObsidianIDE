@@ -6,10 +6,14 @@
 
 See [architecture and module responsibilities](docs/architecture.md) for the source layout.
 
-- Obsidian `TextFileView` for `.py` and `.js` files; CodeMirror 6 provides line numbers, syntax highlighting and editing.
+- Obsidian `TextFileView` for `.py`, `.js`, `.html`/`.htm`, `.css`, `.yaml`/`.yml` and `.json` files; CodeMirror 6 provides language-aware syntax highlighting and editing for all eight extensions.
 - A bottom panel attached to the main workspace root, not to an individual file. Hide/show does not terminate sessions. The panel uses a CSS layout integration that needs testing against Obsidian versions and themes.
 - xterm.js + FitAddon display real PTY sessions. An external Node.js process loads `node-pty`, avoiding a direct dependency on Electron's native ABI. Each shell or run session has its own bridge.
-- Run saves the active file and starts Python (unbuffered) or Node.js in its directory, with separate command arguments instead of constructing a shell command. A running Run session must be stopped or finished before launching another.
+- Run saves the active file and starts Python (unbuffered) or Node.js in its directory, with separate command arguments instead of constructing a shell command. Run is available only for `.py` and `.js`; HTML, CSS, YAML and JSON are editable with syntax highlighting but are not executed by the IDE. A running Run session must be stopped or finished before launching another.
+
+## Supported editor languages
+
+Python (`.py`), JavaScript (`.js`), HTML (`.html`, `.htm`), CSS (`.css`), YAML (`.yaml`, `.yml`) and JSON (`.json`) have dedicated CodeMirror language support. Use **New code** to create any of these file types. Only Python and JavaScript currently have Run support.
 
 ## IDE appearance
 
@@ -20,7 +24,7 @@ Run is in the code view header next to More options (Ctrl+Enter still works). In
 1. Open [Releases](https://github.com/helliprojects/obsidianvscode/releases) and download the latest published Windows x64 ZIP. Linux/macOS builds are paused. Verify its SHA-256 checksum and extract it.
 2. Copy the extracted `obsidian-ide` folder to your test vault's `.obsidian/plugins/` directory, preserving the `runtime` and `bridge` subdirectories. Do not mix packages from different platforms. Restart Obsidian, enable community plugins, and enable Obsidian IDE.
 3. Python 3 must be installed separately. The preview bundles Node.js 22 and the native PTY backend, so no npm install or standalone Node is required for normal preview use. If Python is not found, set its executable path in plugin settings. No automatic downloads or code execution occur at startup.
-4. Copy the examples into the visible vault, open a code file, and press Run. Use Ctrl/Cmd+J to toggle the terminal and the × next to each terminal tab to end that session. Right-click a folder or file in Files and select **New code** to create a Python or JavaScript file.
+4. Copy the examples into the visible vault, open a code file, and press Run. Use Ctrl/Cmd+J to toggle the terminal and the × next to each terminal tab to end that session. Right-click a folder or file in Files and select **New code** to create a Python, JavaScript, HTML, CSS, YAML or JSON file.
 
 The published preview is private to repository collaborators, experimental and unsigned as a package. Normal CI validates Windows x64 builds and GUI tests only, without storing ZIPs or screenshots. Linux/macOS source support is retained but its automated validation and packaging are paused. An explicit manual workflow dispatch can retain a temporary artifact for one day when preparing a release or diagnosing a failure. A successful build alone does not prove GUI compatibility.
 
@@ -35,9 +39,9 @@ The published preview is private to repository collaborators, experimental and u
    npm run build
    ```
 
-3. Enable community plugins in the test vault and enable **Obsidian IDE**. Disable other plugins claiming `.py` or `.js` extensions, and enable detection of all file extensions in Obsidian's Files and links settings if required.
+3. Enable community plugins in the test vault and enable **Obsidian IDE**. Disable other plugins claiming `.py`, `.js`, `.html`, `.htm`, `.css`, `.yaml`, `.yml` or `.json` extensions, and enable detection of all file extensions in Obsidian's Files and links settings if required.
 4. Copy `examples/hello.py` and `examples/hello.js` outside the hidden plugin folder into a visible vault folder. Open `hello.py`, edit, and click **Run**. Type a name into the terminal.
-5. `Ctrl+J` (`Cmd+J` on macOS) toggles the panel; `Ctrl+Enter` / `Cmd+Enter` runs a code file from its editor. The command palette also provides terminal and run actions. Use **New code** in the Files context menu (or command palette) to create a code file. Use `+ Shell` for a regular shell, `Stop` to terminate the selected PTY, × on a tab to close that session, and the resize grip to change panel height.
+5. `Ctrl+J` (`Cmd+J` on macOS) toggles the panel; `Ctrl+Enter` / `Cmd+Enter` runs a code file from its editor. The command palette also provides terminal and run actions. Use **New code** in the Files context menu (or command palette) to create a Python, JavaScript, HTML, CSS, YAML or JSON file. Use `+ Shell` for a regular shell, `Stop` to terminate the selected PTY, × on a tab to close that session, and the resize grip to change panel height.
 6. If the GUI process cannot find Python, Node or your shell, specify absolute executable paths in the plugin settings. The bridge and its dependencies must remain present in the plugin folder.
 
 ## First milestone acceptance criteria (manual, not yet verified)

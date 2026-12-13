@@ -53,7 +53,7 @@ export class PluginLifecycle {
       id: 'run-file', name: 'Run active code file',
       checkCallback: checking => {
         const view = plugin.app.workspace.getActiveViewOfType(CodeView);
-        if (!view) return false;
+        if (!view || !view.canRun()) return false;
         if (!checking) void view.run();
         return true;
       },
