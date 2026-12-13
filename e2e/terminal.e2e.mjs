@@ -205,11 +205,12 @@ describe('Obsidian IDE desktop',()=>{
   await clickRun();await visibleTerminal('JS_DEVLAB_OK');
   const original=await terminalText();
   async function settingsTheme(id){
-   await browser.executeObsidianCommand('app:open-settings');
-   // Wait until Obsidian has built the Settings dialog before selecting the
-   // plugin tab. This keeps openTabById from racing the dialog construction.
-   await browser.waitUntil(async()=>browser.execute(()=>!!document.querySelector('.modal.mod-settings .vertical-tab-nav-item')),{timeout:15000,timeoutMsg:'Settings dialog did not finish opening'});
-   await browser.executeObsidian(({app})=>{app.setting.openTabById(app.plugins.plugins['obsidian-ide'].manifest.id);});
+   await browser.executeObsidian(async ({app})=>{await app.setting.open();});
+   // Navigate the actual Settings sidebar rather than racing openTabById
+   // against the asynchronous construction of the Settings dialog.
+   const nav=$('//div[contains(@class,"vertical-tab-nav-item") and normalize-space(.)="Obsidian IDE"]');
+   await nav.waitForDisplayed({timeout:15000});
+   await nav.click();
    const select=$('.helli-ide-theme-select');
    await select.waitForDisplayed({timeout:15000});
    await select.selectByAttribute('value',id);
