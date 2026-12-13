@@ -14,8 +14,12 @@ export class ExecutionManager {
   ) {}
 
   runFile(path: string, extension: string): void {
+    const normalizedExtension = extension.toLowerCase();
+    if (normalizedExtension !== 'py' && normalizedExtension !== 'js') {
+      throw Error('Run is available only for Python (.py) and JavaScript (.js) files.');
+    }
     const file = this.workspace.localPath(path);
-    const spec = extension === 'py'
+    const spec = normalizedExtension === 'py'
       ? pythonSpec(this.settings.config.python, file)
       : javascriptSpec(this.runtime.nodeExecutable(), file);
     this.terminal.getPanel().launch('Run', spec);
