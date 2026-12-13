@@ -205,7 +205,7 @@ describe('Obsidian IDE desktop',()=>{
   await clickRun();await visibleTerminal('JS_DEVLAB_OK');
   const original=await terminalText();
   async function settingsTheme(id){
-   await browser.executeObsidian(async ({app})=>{await app.setting.open();});
+   await browser.executeObsidianCommand('app:open-settings');
    // Wait until Obsidian has built the Settings dialog before selecting the
    // plugin tab. This keeps openTabById from racing the dialog construction.
    await browser.waitUntil(async()=>browser.execute(()=>!!document.querySelector('.modal.mod-settings .vertical-tab-nav-item')),{timeout:15000,timeoutMsg:'Settings dialog did not finish opening'});
